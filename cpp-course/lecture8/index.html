@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Don't cache this page, so updates always show on the next visit -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Lecture 8 — Strings &amp; Text</title>
+<link rel="stylesheet" href="../assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="../assets/vendor/reveal/theme/white.css" id="theme">
+<link rel="stylesheet" href="../assets/vendor/reveal/plugin/highlight/monokai.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=10">
+<link rel="stylesheet" href="../assets/css/live-code.css?v=10">
+<link rel="stylesheet" href="../assets/css/animations.css?v=10">
+<link rel="stylesheet" href="../assets/css/timer.css?v=10">
+<link rel="stylesheet" href="../assets/css/gate.css?v=10">
+<link rel="stylesheet" href="../assets/css/presenter.css?v=10">
+<link rel="stylesheet" href="../assets/css/explain.css?v=10">
+<link rel="stylesheet" href="../assets/css/loopviz.css?v=10">
+<!-- Password gate: must load before the deck so it covers the page immediately -->
+<script src="../assets/js/course-data.js?v=10"></script>
+<script>
+(function(){
+  try{
+    var C = window.COURSE || {}, a = C.access;
+    if(!(a && a.enabled!==false)) return;
+    var id = (location.pathname.match(/\/(lecture\d+)\/?/)||[])[1] || '';
+    if(sessionStorage.getItem('cpp_gate_ok_'+id)==='1') return;
+    var lec = (C.lectures||[]).filter(function(l){return l.id===id;})[0];
+    if(!(lec && lec.password)) return;
+    // Presenter link already carries the correct password → don't hide the deck.
+    var pm = /[?&]present=([^&]*)/.exec(location.search);
+    if(pm && decodeURIComponent(pm[1]).trim().toLowerCase() === String(lec.password).trim().toLowerCase()) return;
+    document.documentElement.classList.add('gate-pending');
+  }catch(e){}
+})();
+</script>
+<style>.gate-pending .reveal{ visibility:hidden; }</style>
+<script src="../assets/js/gate.js?v=10"></script>
+</head>
+<body data-lecture="lecture8">
+<div class="lang-tag">C++</div>
+<a class="pdf-btn" href="lecture8-slides.pdf" download title="Download these slides as PDF">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+  <span>Download PDF</span>
+</a>
+<div class="deck-footer">Programming with C++ · Lecture 8</div>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ OPENER ============ -->
+
+<!-- 0 QR / SCAN-IN -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content">
+    <div class="row top" style="align-items:center">
+      <div class="col" style="flex:1.3">
+        <span class="kicker">Software Engineering · Lecture 8</span>
+        <h1 style="font-size:2.1em;line-height:1.05;margin-bottom:.1em">Scan to<br><span class="shimmer">follow along</span></h1>
+        <p style="color:#CADCEC;font-size:.82em;margin-top:14px">Open today's slides on your own phone or laptop —<br>then you can run real code yourself.</p>
+        <div class="urlbox">hassanmiir.github.io/cpp-course/lecture8/</div>
+        <div class="presenter">
+          <div class="presenter-name">Dr. Mir Hassan</div>
+          <div class="presenter-title">Associate Professor in Artificial Intelligence<br>and Trustworthy Digital Systems</div>
+        </div>
+      </div>
+      <div class="col center" style="flex:1">
+        <div class="qr-wrap"><img src="lecture8-qr.png" alt="Scan to open this lecture" style="width:224px;height:224px"></div>
+        <p class="muted" style="color:#8aa7c2;margin:20px 0 14px;font-size:.6em">📱 Point your camera here</p>
+        <span class="open-counter" data-lecture="lecture8"></span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Leave this up as students scan in. Password for this lecture is cpp-L8. Today is a BIG build day: two one-hour projects.</aside>
+</section>
+
+<!-- 1 HOOK -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="kicker" style="display:block">Lecture 8 · Strings &amp; Text</span>
+    <h1 class="fragment fade-up" style="font-size:2.3em;line-height:1.04;margin:6px 0 2px">Text is just a<br><span class="shimmer">list of letters</span></h1>
+    <p class="fragment fade-in" style="font-size:.95em;color:#CADCEC;margin-top:18px;max-width:750px">Everything you learned about arrays and indexing? A <span class="kw" style="background:rgba(255,255,255,.14);color:#fff">string</span> is a row of characters — <span class="kw" style="background:rgba(255,255,255,.14);color:#fff">s[0]</span> is the first letter. So you already know half of today.</p>
+    <p class="muted fragment fade-in" style="color:#8aa7c2;margin-top:24px">Big build day · two one-hour projects · bring your brain, not just a chatbot</p>
+  </div>
+  <aside class="notes">Hook: a string is a list of chars, so arrays knowledge transfers directly. Set expectations: today is two hard hour-long projects. And warn with a smile — these are designed so that pasting into an AI won't save them.</aside>
+</section>
+
+<!-- 2 the AI warning (sets up the trap theme) -->
+<section data-background-color="#1d1533">
+  <span class="kicker" style="color:#C9A9FF">A Friendly Warning <span class="badge">read me</span></span>
+  <h2 style="color:#fff">Today's projects have <span class="shimmer">traps</span></h2>
+  <div class="row top">
+    <div class="col">
+      <p class="fragment fade-up" style="font-size:.82em;color:#E8DEFF">You <em>may</em> use AI tools. But each project hides edge cases where the "obvious" answer — the one a chatbot gives in five seconds — is <strong>wrong</strong>.</p>
+      <p class="fragment fade-in" style="font-size:.82em;color:#E8DEFF;margin-top:8px">The only way through is to <strong>think about the tricky inputs yourself</strong>, test them, and fix what breaks. That's the real skill.</p>
+    </div>
+    <div class="col center"><span class="chip lg bob fragment zoom-in" style="background:#8257E6"><img src="../assets/icons/brain_FFFFFF.png"></span>
+      <p class="muted fragment fade-in" style="color:#B9A4E0;margin-top:14px;font-size:.62em">The computer does exactly what you<br>say — not what you meant.</p>
+    </div>
+  </div>
+  <aside class="notes">Be upfront and playful: using AI is allowed, but the acceptance tests are built to expose the naive solution. The lesson is testing + edge-case thinking. If they lean on a chatbot without thinking, their own test cases will fail them — in front of their pair partner.</aside>
+</section>
+
+<!-- ============ PART 1 — STRING BASICS ============ -->
+
+<!-- 3 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big">PART 1</span>
+      <h2>Reading &amp; <span class="shimmer">walking</span> text</h2>
+      <p class="ph-sub">Declare a string, read a line, reach any character by index.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/font_FFFFFF.png"></span> string &amp; getline</div>
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/hashtag_FFFFFF.png"></span> s[i] &amp; .length()</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/sync_FFFFFF.png"></span> loop over characters</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob"><img src="../assets/icons/font_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 4 string basics -->
+<section>
+  <span class="kicker">The Shape</span>
+  <h2>A string is a row of <span class="kw">char</span> boxes</h2>
+  <div class="row top">
+    <div class="col">
+      <div class="code-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <pre style="font-size:.48em"><code class="language-cpp" data-trim>#include &lt;string&gt;
+string name = "Vilnius";
+
+cout &lt;&lt; name[0];        // 'V'  — first letter (index 0)
+cout &lt;&lt; name.length();  // 7    — how many characters
+cout &lt;&lt; name[6];        // 's'  — last = length-1
+
+getline(cin, name);     // read a WHOLE line (spaces included)</code></pre>
+      <p class="fragment fade-in" style="font-size:.64em;color:var(--grey);margin-top:8px">Same zero-based rule as arrays: <span class="kw">name[0]</span> first, <span class="kw">name[length-1]</span> last.</p>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/hashtag_FFFFFF.png"></span><div class="txt"><h3>Index like an array</h3><p><span class="kw">s[i]</span> is one character. You can read it and change it.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/ruler_FFFFFF.png"></span><div class="txt"><h3><span class="kw">.length()</span> / <span class="kw">.size()</span></h3><p>How many characters. Loop with <span class="kw">i &lt; s.length()</span>.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/font_FFFFFF.png"></span><div class="txt"><h3><span class="kw">cin &gt;&gt;</span> vs <span class="kw">getline</span></h3><p><span class="kw">cin &gt;&gt; s</span> stops at a space; <span class="kw">getline(cin, s)</span> reads the whole line.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 loop over characters + char tests -->
+<section>
+  <span class="kicker">Walking the Text</span>
+  <h2>Loop every character, test each one</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>#include &lt;cctype&gt;    // isalpha, isdigit, isspace, tolower
+
+string s = "Room 101!";
+for (int i = 0; i &lt; s.length(); i++) {
+    char c = s[i];
+    if (isalpha(c)) cout &lt;&lt; "letter ";
+    if (isdigit(c)) cout &lt;&lt; "digit ";
+    if (isspace(c)) cout &lt;&lt; "space ";
+}</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/search_FFFFFF.png"></span><div class="txt"><h3>Character tests</h3><p><span class="kw">isalpha</span>, <span class="kw">isdigit</span>, <span class="kw">isspace</span>, <span class="kw">isalnum</span> — ask what a char is.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>Change case</h3><p><span class="kw">tolower(c)</span> / <span class="kw">toupper(c)</span> return the converted character's code.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/sync_FFFFFF.png"></span><div class="txt"><h3>Build a new string</h3><p><span class="kw">result += c;</span> glues a character onto the end — like <span class="kw">push_back</span>.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 2 — THE THREE TRAPS ============ -->
+
+<!-- 6 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#FF9B8A">PART 2</span>
+      <h2>Three traps that fool <span class="shimmer">everyone</span></h2>
+      <p class="ph-sub">Including chatbots. Learn these now — you'll meet them in the projects.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> Capital letters</div>
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> The unsigned size() bomb</div>
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> toupper returns a number</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob" style="background:#E8776B"><img src="../assets/icons/warning_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 7 trap 1 + 2 -->
+<section data-background-color="#2a1416">
+  <span class="kicker" style="color:#FF9B8A">Trap 1 &amp; 2</span>
+  <h2 style="color:#fff">Case blindness &amp; the size() bomb</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.4em"><code class="language-cpp" data-trim>// TRAP 1 — only checks lowercase vowels
+string w = "Education";
+int v = 0;
+for (char c : w)
+  if (c=='a'||c=='e'||c=='i'||c=='o'||c=='u') v++;
+// v = 4 … but Education has 5 vowels! (missed 'E')</code></pre>
+      <pre style="font-size:.4em;margin-top:8px"><code class="language-cpp" data-trim>// TRAP 2 — size() is UNSIGNED
+string t = "";          // empty
+for (int i=0; i &lt;= t.size()-1; i++)  // t.size()-1 → 18446744073709551615
+    cout &lt;&lt; t[i];        // loops ~forever / crashes</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3 style="color:#fff">Fix 1: normalise first</h3><p style="color:#F0C9C2"><span class="kw">tolower(c)</span> before you compare. Then <span class="kw">'E'</span> and <span class="kw">'e'</span> both count.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3 style="color:#fff">Fix 2: never <span class="kw">size()-1</span></h3><p style="color:#F0C9C2">Loop <span class="kw">i &lt; s.size()</span>. Subtracting 1 from an empty <span class="kw">size()</span> wraps to a giant number — the loop runs forever.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">These two are the most common string bugs and the ones AI-generated code frequently ships. Trap 1: ask the room to count vowels in "Education" — most say 5, naive code says 4. Trap 2: size() returns size_t (unsigned); size()-1 on empty is ~1.8e19. Demo it live if time.</aside>
+</section>
+
+<!-- 8 trap 3 + quiz -->
+<section>
+  <span class="kicker orange">Trap 3 · Quick Check <span class="badge">Think!</span></span>
+  <h2>What does this print?</h2>
+  <div class="row top">
+    <div class="col" style="flex:1">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>char c = 'g';
+cout &lt;&lt; toupper(c);</code></pre>
+      <p style="font-size:.58em;color:var(--grey)"><span class="kw">toupper</span> is from <span class="kw">&lt;cctype&gt;</span>…</p>
+    </div>
+    <div class="col" style="flex:1.1">
+      <div class="quiz">
+        <div class="opts">
+          <div class="opt fragment fade-up" data-correct="0" data-msg="Nope — toupper returns an int (the character CODE), so cout prints the number, not the letter."><span class="key">A</span> It prints <span class="kw">G</span></div>
+          <div class="opt fragment fade-up" data-correct="1" data-msg="Correct! toupper returns int 71 (ASCII for G). To see 'G' you must write char(toupper(c))."><span class="key">B</span> It prints <span class="kw">71</span></div>
+          <div class="opt fragment fade-up" data-correct="0" data-msg="It compiles fine — the surprise is WHAT it prints, not an error."><span class="key">C</span> Compiler error</div>
+        </div>
+        <div class="verdict"></div>
+      </div>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.6em;margin-top:10px"><span class="lead">The fix</span>Wrap it: <span class="kw">cout &lt;&lt; char(toupper(c));</span> → prints <span class="kw">G</span>. A chatbot often forgets this and your output fills with numbers.</div>
+  <aside class="notes">toupper/tolower return int. Printing directly shows the ASCII code (71). This is a sneaky one that produces "garbage numbers" output — exactly the kind of bug students will hit in Project A and blame on the wrong thing.</aside>
+</section>
+
+<!-- 9 *** YOU BE THE COMPUTER — trace (paper) *** -->
+<section>
+  <span class="kicker orange">You Be the Computer <span class="badge">On paper · 3 min</span></span>
+  <h2>Trace the clean-up loop</h2>
+  <p style="font-size:.72em;color:var(--grey)">For <span class="kw">s = "aB c!"</span>, build <span class="kw">out</span> by keeping only letters, lower-cased. Work it <strong>by hand</strong>.</p>
+  <div class="row top">
+    <div class="col" style="flex:1">
+      <pre style="font-size:.48em"><code class="language-cpp" data-trim>string out = "";
+for (char c : "aB c!")
+  if (isalpha(c))
+    out += tolower(c);</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="worksheet">
+        <div class="ws-rows">
+          <div class="ws-row fragment fade-up"><span>'a' → keep?</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>'B' → kept as</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>' ' and '!' →</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>final out =</span> <span class="blank" style="min-width:90px">?</span></div>
+        </div>
+      </div>
+      <div style="margin-top:14px"><span class="penpill fragment fade-in">Only letters survive; each is lower-cased as it joins <span class="kw">out</span>.</span></div>
+    </div>
+  </div>
+  <aside class="notes">'a'→keep 'a'; 'B'→keep 'b'; ' ' and '!' skipped. out = "abc". This is the exact normalisation step both projects need. Reveal next.</aside>
+</section>
+
+<!-- 9b ANSWER -->
+<section>
+  <span class="kicker green">The Answer</span>
+  <h2>out = <span class="kw">"abc"</span></h2>
+  <div class="worksheet" style="border-left-color:var(--green)">
+    <div class="ticker">
+      <span class="tk">'a' letter → add 'a'</span>
+      <span class="tk">'B' letter → add 'b'</span>
+      <span class="tk">' ' skip · '!' skip</span>
+      <span class="tk last">out = "abc"</span>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.64em;margin-top:14px"><span class="lead">Keep this loop</span>"Keep only letters, lower-cased" is the <strong>normalise</strong> step. Both of today's projects start with it — because real text is messy.</div>
+</section>
+
+<!-- ============ PROJECT A (1 HOUR) ============ -->
+
+<!-- 10 Project A divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#F4C752">🧩 PROJECT A · 1 HOUR</span>
+      <h2>The <span class="shimmer">Palindrome</span> detective</h2>
+      <p class="ph-sub">Is a phrase the same forwards and backwards — ignoring spaces, case and punctuation?</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/font_FFFFFF.png"></span> Recall: index &amp; loops</div>
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/function_FFFFFF.png"></span> Recall: functions (L6)</div>
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> Beware the obvious answer</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob" style="background:#F4C752"><img src="../assets/icons/search_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 11 Project A brief + 60-min timer -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">Project A · Use Your Brain <span class="badge">60 min</span></span>
+  <h2>Build the palindrome detective</h2>
+  <div class="row top" style="margin-top:4px">
+    <div class="col" style="flex:1.7">
+      <div class="handson-box">
+        <p style="margin-bottom:6px">Read a line with <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">getline</span>. Decide: is it a palindrome, ignoring spaces, punctuation and capitals?</p>
+        <ol style="font-size:.8em">
+          <li><span style="color:#E8B98A">Normalise:</span> keep only letters/digits, all lower-case (the loop you just traced).</li>
+          <li><span style="color:#E8B98A">Check:</span> compare front-to-back with <strong>two indexes</strong> walking inward — no reversing a copy.</li>
+          <li><span style="color:#E8B98A">Function:</span> put the test in <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">bool isPalindrome(string s)</span>.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="60"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:8px;font-size:.56em"><span class="lead">⚠ The trap</span>The "easy" answer — reverse the whole string and compare — says <strong>"A man, a plan, a canal: Panama"</strong> is NOT a palindrome. It is. If you let an AI write it, it will likely fail the test cases on the next slide. Your job: make ALL of them pass.</div>
+  <aside class="notes">This is the first one-hour project. The trap: naive reverse-and-compare (what most AI gives) ignores that you must strip non-alphanumerics and lowercase FIRST. Students must think about normalisation and supply/verify the evil test cases themselves. Acceptance list is next slide — do not skip it.</aside>
+</section>
+
+<!-- 12 Project A acceptance tests (the anti-AI rubric) -->
+<section data-background-color="#101c14">
+  <span class="kicker green">Project A · Acceptance Tests <span class="badge green">must all pass</span></span>
+  <h2 style="color:#fff">Your code is "done" only when…</h2>
+  <div class="row top">
+    <div class="col">
+      <table style="font-size:.6em;color:#DDeEE6;border-collapse:collapse;width:100%">
+        <tr style="border-bottom:1px solid #2c4a38"><th style="text-align:left;padding:5px 8px;color:#8FE6B0">Input</th><th style="text-align:left;padding:5px 8px;color:#8FE6B0">Must say</th></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">A man, a plan, a canal: Panama</span></td><td style="padding:5px 8px">YES</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">No 'x' in Nixon</span></td><td style="padding:5px 8px">YES</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">Was it a car or a cat I saw?</span></td><td style="padding:5px 8px">YES</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">Hello</span></td><td style="padding:5px 8px">NO</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">(empty line)</span></td><td style="padding:5px 8px">YES</td></tr>
+        <tr><td style="padding:5px 8px"><span class="mono">12321</span></td><td style="padding:5px 8px">YES</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:1.05">
+      <div class="note warn fragment fade-up" style="font-size:.58em"><span class="lead">Test like an enemy</span>Don't test only <span class="kw">"abba"</span>. Try the messy ones — punctuation, capitals, a single apostrophe, an empty line. If any row is wrong, your logic is wrong.</div>
+      <div class="note tip fragment fade-in" style="font-size:.58em;margin-top:10px"><span class="lead">Why AI slips</span>Before you trust any code, ask: <em>did it strip punctuation? lowercase? handle empty?</em> If you can't answer, you don't understand it yet.</div>
+    </div>
+  </div>
+  <aside class="notes">THIS slide is the anti-AI mechanism: a rubric of evil inputs. A pasted chatbot solution typically fails "A man, a plan…" and the empty line. Students must read their own output against this table — that forces understanding. Make them run every row out loud with a partner.</aside>
+</section>
+
+<!-- 13 Project A build canvas -->
+<section>
+  <span class="kicker green">Project A · Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Starter — you finish the two gaps</h2>
+  <p style="font-size:.54em" class="muted">Strings need the full library, so click <strong>Open in OnlineGDB ▸</strong> to run. Fill the TODOs; test every row from the table.</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;cctype&gt;
+using namespace std;
+
+bool isPalindrome(string s) {
+    string clean = "";
+    for (char c : s)
+        if (isalnum((unsigned char)c))    // letters OR digits
+            clean += tolower((unsigned char)c);   // TODO: why the cast? ask yourself
+
+    int i = 0, j = (int)clean.length() - 1;   // note: (int) on purpose!
+    while (i < j) {
+        // TODO: if the two ends differ, it's NOT a palindrome
+        // TODO: otherwise step both indexes inward
+    }
+    return true;   // survived every comparison
+}
+
+int main() {
+    string line;
+    getline(cin, line);
+    cout << (isPalindrome(line) ? "YES" : "NO") << endl;
+    return 0;
+}
+  </div>
+  <aside class="notes">Note the deliberate (int) cast on clean.length()-1 — I give them that one because the unsigned bomb (Trap 2) would otherwise make an empty string crash the loop. Ask the sharp pairs WHY it's there. The two TODOs are the two-pointer compare. Expected: all acceptance rows pass. Solution next.</aside>
+</section>
+
+<!-- 14 Project A solution -->
+<section>
+  <span class="kicker green">Project A · One Solution <span class="badge green">Compare yours</span></span>
+  <h2>The two-pointer check</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.3">
+      <pre style="font-size:.4em"><code class="language-cpp" data-trim>bool isPalindrome(string s) {
+    string clean = "";
+    for (char c : s)
+        if (isalnum((unsigned char)c))
+            clean += tolower((unsigned char)c);
+
+    int i = 0, j = (int)clean.length() - 1;
+    while (i &lt; j) {
+        if (clean[i] != clean[j]) return false;  // ends differ
+        i++; j--;                                // walk inward
+    }
+    return true;
+}</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/search_FFFFFF.png"></span><div class="txt"><h3>Normalise first</h3><p>Strip to letters/digits, lowercase. Now "Panama" and "panama" match.</p></div></div>
+      <div class="iconrow"><span class="chip sm"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>Two pointers</h3><p>Front and back march toward the middle — no reversed copy needed.</p></div></div>
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/check_FFFFFF.png"></span><div class="txt"><h3>Empty = YES</h3><p>With nothing to compare, the loop never runs and returns <span class="kw">true</span>. That's correct.</p></div></div>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.56em;margin-top:6px"><span class="lead">The lesson</span>The naive "reverse the string" idea isn't wrong about reversing — it's wrong because it skips the <strong>normalise</strong> step. Thinking about the input beats copying a snippet.</div>
+</section>
+
+<!-- ============ PROJECT B (1 HOUR) ============ -->
+
+<!-- 15 Project B divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#66D1A6">🧩 PROJECT B · 1 HOUR</span>
+      <h2>The <span class="shimmer">Word Analyst</span></h2>
+      <p class="ph-sub">Count words, the longest word, and how often a target word appears — in messy real text.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/sync_FFFFFF.png"></span> Recall: loops &amp; state (L5)</div>
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/trophy_FFFFFF.png"></span> Recall: tracking a max (L7)</div>
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> The space-counting trap</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob" style="background:#66D1A6"><img src="../assets/icons/search_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 16 Project B brief + 60-min timer -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">Project B · Use Your Brain <span class="badge">60 min</span></span>
+  <h2>Build the word analyst</h2>
+  <div class="row top" style="margin-top:4px">
+    <div class="col" style="flex:1.7">
+      <div class="handson-box">
+        <p style="margin-bottom:6px">Read a full line. Report three things about it:</p>
+        <ol style="font-size:.8em">
+          <li><span style="color:#E8B98A">Word count</span> — how many words (a "word" is a run of non-space characters).</li>
+          <li><span style="color:#E8B98A">Longest word</span> — and its length (recall tracking a max from L7).</li>
+          <li><span style="color:#E8B98A">Pro:</span> a function <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">int countWord(string line, string target)</span> — how many times a given word appears.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="60"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:8px;font-size:.56em"><span class="lead">⚠ The trap</span>The classic answer — <em>"words = number of spaces + 1"</em> — is <strong>wrong</strong>. On <span class="kw">"  the  quick   fox "</span> it counts way too many. Double spaces, tabs, leading/trailing spaces all break it. Think in terms of <strong>entering and leaving</strong> a word, not counting spaces.</div>
+  <aside class="notes">Second one-hour project. The space+1 trap is the headline. The right model is a state machine: track whether you're currently 'in a word'; a new word starts on the transition from space→non-space. This is the same idea as skipping sentinels in L7's podium. Acceptance tests next.</aside>
+</section>
+
+<!-- 17 Project B acceptance tests -->
+<section data-background-color="#101c14">
+  <span class="kicker green">Project B · Acceptance Tests <span class="badge green">must all pass</span></span>
+  <h2 style="color:#fff">The inputs that break lazy code</h2>
+  <div class="row top">
+    <div class="col">
+      <table style="font-size:.58em;color:#DDeEE6;border-collapse:collapse;width:100%">
+        <tr style="border-bottom:1px solid #2c4a38"><th style="text-align:left;padding:5px 8px;color:#8FE6B0">Input line</th><th style="text-align:left;padding:5px 8px;color:#8FE6B0">Words</th><th style="text-align:left;padding:5px 8px;color:#8FE6B0">Longest</th></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">the quick brown fox</span></td><td style="padding:5px 8px">4</td><td style="padding:5px 8px">quick / brown (5)</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">␣␣the␣␣quick␣␣␣fox␣</span> (extra spaces)</td><td style="padding:5px 8px">3</td><td style="padding:5px 8px">quick (5)</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:5px 8px"><span class="mono">hello</span> (one word)</td><td style="padding:5px 8px">1</td><td style="padding:5px 8px">hello (5)</td></tr>
+        <tr><td style="padding:5px 8px"><span class="mono">(empty line)</span></td><td style="padding:5px 8px">0</td><td style="padding:5px 8px">(none)</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:1.05">
+      <div class="note warn fragment fade-up" style="font-size:.58em"><span class="lead">The killer row</span>Row 2 has double and triple spaces. "spaces + 1" gives <strong>8</strong>; the right answer is <strong>3</strong>. That one row exposes the lazy solution instantly.</div>
+      <div class="note tip fragment fade-in" style="font-size:.62em;margin-top:10px"><span class="lead">Edge to remember</span>The empty line must give <strong>0</strong>, not 1. Decide what your loop does with "no words at all".</div>
+    </div>
+  </div>
+  <aside class="notes">Row 2 is the trap detector. Make students run it. The empty-line = 0 case also breaks space+1 (gives 1). These rows are deliberately the ones a quick AI answer gets wrong. Students must reason about transitions.</aside>
+</section>
+
+<!-- 18 Project B build canvas -->
+<section>
+  <span class="kicker green">Project B · Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Starter — the state machine</h2>
+  <p style="font-size:.54em" class="muted">Click <strong>Open in OnlineGDB ▸</strong>. The word-count skeleton is here; you add the longest-word tracking and (pro) the counter function.</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+int main() {
+    string line;
+    getline(cin, line);
+
+    int words = 0;
+    bool inWord = false;        // am I currently inside a word?
+    string current = "", longest = "";
+
+    for (char c : line) {
+        if (c != ' ' && c != '\t') {        // a word character
+            if (!inWord) { words++; inWord = true; }
+            current += c;
+            // TODO: if current is now longer than longest, remember it
+        } else {                            // a space / tab
+            inWord = false;
+            current = "";                   // word ended, reset
+        }
+    }
+
+    cout << "Words: " << words << endl;
+    cout << "Longest: " << longest << " (" << longest.length() << ")" << endl;
+    return 0;
+}
+  </div>
+  <aside class="notes">The transition logic (space→non-space starts a word) is given — that's the hard insight, and I hand it to them so the hour goes into getting longest-word and the function right. The TODO is the max-tracking (compare current.length() to longest.length()). Note: this resets 'current' at each space, so longest is captured mid-word — ask them whether to check inside the if (yes). Solution next.</aside>
+</section>
+
+<!-- 19 Project B solution -->
+<section>
+  <span class="kicker green">Project B · One Solution <span class="badge green">Compare yours</span></span>
+  <h2>Enter / leave a word</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.35">
+      <pre style="font-size:.37em"><code class="language-cpp" data-trim>int words = 0; bool inWord = false;
+string current = "", longest = "";
+for (char c : line) {
+    if (c != ' ' &amp;&amp; c != '\t') {
+        if (!inWord) { words++; inWord = true; }
+        current += c;
+        if (current.length() &gt; longest.length())
+            longest = current;              // new record
+    } else { inWord = false; current = ""; }
+}
+
+// PRO: count how often 'target' appears
+int countWord(string line, string target) {
+    int n = 0; string cur = "";
+    line += ' ';                            // sentinel: flush last word
+    for (char c : line) {
+        if (c == ' ' || c == '\t') { if (cur == target) n++; cur = ""; }
+        else cur += c;
+    }
+    return n;
+}</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/sync_FFFFFF.png"></span><div class="txt"><h3>Count on entry</h3><p>A word is counted the instant you step from space into a non-space. Double spaces change nothing.</p></div></div>
+      <div class="iconrow"><span class="chip sm"><img src="../assets/icons/trophy_FFFFFF.png"></span><div class="txt"><h3>Longest = a max</h3><p>Same pattern as L7: keep the best so far, replace when beaten.</p></div></div>
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/flag_FFFFFF.png"></span><div class="txt"><h3>The sentinel trick</h3><p>Adding a space at the end flushes the final word — no special "last word" case.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRAP UP ============ -->
+
+<!-- 20 recap -->
+<section>
+  <span class="kicker">Recap</span>
+  <h2>What you can do now</h2>
+  <div class="cards two">
+    <div class="card fragment fade-up"><span class="chip sm"><img src="../assets/icons/font_FFFFFF.png"></span><h3>Text as data</h3><p>A string is a list of characters. Read a line, walk it, test and transform each character, build a new string.</p></div>
+    <div class="card fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/brain_FFFFFF.png"></span><h3>Think in edge cases</h3><p>Capitals, empty input, double spaces, punctuation. The "obvious" answer usually forgets one — so test like an enemy.</p></div>
+  </div>
+  <div class="note ok fragment fade-in"><span class="lead">The real skill</span>Anyone can get code from a chatbot. Knowing which inputs will break it — and proving it with your own tests — is what makes you a programmer.</div>
+</section>
+
+<!-- 21 vocabulary -->
+<section>
+  <span class="kicker">Keep These Words</span>
+  <h2>Today's keywords <span style="font-size:.4em;font-weight:400;color:var(--grey)">— click any one for a reminder</span></h2>
+  <div class="cards four">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A string is a sequence of characters, from <string>. Index it like an array: s[0] is the first char.">string</span></h3><p>A list of characters</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="getline(cin, s) reads a whole line including spaces, unlike cin >> s which stops at the first space.">getline</span></h3><p>Read a whole line</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip=".length() (same as .size()) is how many characters. It is UNSIGNED, so never write size()-1 on a possibly-empty string.">.length()</span></h3><p>How many characters</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="isalnum/isalpha/isdigit/isspace from <cctype> test what a character is. tolower/toupper change case but RETURN AN INT.">&lt;cctype&gt;</span></h3><p>Character tests</p></div>
+  </div>
+  <div class="cards four" style="margin-top:14px">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="Normalising text means stripping it to a canonical form — e.g. letters only, all lowercase — before comparing.">normalise</span></h3><p>Clean before compare</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="Two pointers: one index from the front, one from the back, moving toward each other. Great for palindromes.">two pointers</span></h3><p>Walk from both ends</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A state machine tracks a mode (like 'in a word' vs 'in a space') and acts on transitions between modes.">state machine</span></h3><p>Track in-word / out</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="An edge case is an unusual input (empty, extra spaces, punctuation) that breaks code which only handles the normal case.">edge case</span></h3><p>The input that breaks it</p></div>
+  </div>
+</section>
+
+<!-- 22 homework -->
+<section>
+  <span class="kicker orange">Before Next Time</span>
+  <h2>Practice (20 min)</h2>
+  <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>Title case</h3><p>Upper-case the first letter of every word (reuse your "entering a word" idea). Test on double spaces!</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/search_FFFFFF.png"></span><div class="txt"><h3>Vowel count — done right</h3><p>Count vowels in a line, handling capitals. Verify on <span class="kw">"Education"</span> → 5, not 4.</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/brain_FFFFFF.png"></span><div class="txt"><h3>Break a chatbot</h3><p>Ask an AI to "count words in a string", then find <strong>one input</strong> that makes its answer wrong. Bring it to class.</p></div></div>
+</section>
+
+<!-- 23 next lecture -->
+<section>
+  <span class="kicker">Next Lecture</span>
+  <h2>Lecture 9 — Structs &amp; Simple Objects</h2>
+  <div class="row top">
+    <div class="col">
+      <p class="fragment fade-up" style="font-size:.82em">You can hold a list of numbers, and a line of text. Next: bundle <strong>related fields</strong> — a name, an age, a grade — into one thing called a <span class="kw">struct</span>.</p>
+      <ul style="font-size:.76em">
+        <li class="fragment fade-up">Model a <span class="kw">Student</span> with several fields</li>
+        <li class="fragment fade-up">Make a whole roster (a vector of structs)</li>
+        <li class="fragment fade-up">Combine everything so far into one tool</li>
+      </ul>
+    </div>
+    <div class="col center"><span class="chip lg teal fragment zoom-in"><img src="../assets/icons/boxes_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 24 closing -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="chip lg green fragment zoom-in" style="margin-bottom:18px"><img src="../assets/icons/brain_FFFFFF.png"></span>
+    <h1 class="fragment fade-up" style="font-size:1.7em">The computer does what you say.</h1>
+    <p class="fragment fade-in" style="max-width:680px;margin:10px auto 0">Text is messy, and the messy inputs are where real bugs live. Today you learned to find them before they find you — with your own brain and your own tests.</p>
+    <p class="muted fragment fade-in" style="color:#9FB4C7;margin-top:26px">Dr. Mir Hassan · Associate Professor in AI &amp; Trustworthy Digital Systems</p>
+  </div>
+</section>
+
+</div></div>
+
+<script src="../assets/vendor/jscpp/jscpp.browser.js"></script>
+<script src="../assets/vendor/reveal/reveal.js"></script>
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="../assets/js/deck.js?v=10"></script>
+<script src="../assets/js/live-code.js?v=10"></script>
+<script src="../assets/js/activities.js?v=10"></script>
+<script src="../assets/js/counter.js?v=10"></script>
+<script src="../assets/js/timer.js?v=10"></script>
+<script src="../assets/js/presenter.js?v=10"></script>
+<script src="../assets/js/explain.js?v=10"></script>
+<script src="../assets/js/loopviz.js?v=10"></script>
+</body>
+</html>

@@ -132,7 +132,7 @@
       "handsOn": "Build a tiny text analyzer: count words, characters, and vowels in a sentence.",
       "icon": "text",
       "password": "cpp-L8",
-      "built": false
+      "built": true
     },
     {
       "id": "lecture9",
