@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Don't cache this page, so updates always show on the next visit -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Lecture 9 — Structs &amp; Simple Objects</title>
+<link rel="stylesheet" href="../assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="../assets/vendor/reveal/theme/white.css" id="theme">
+<link rel="stylesheet" href="../assets/vendor/reveal/plugin/highlight/monokai.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=10">
+<link rel="stylesheet" href="../assets/css/live-code.css?v=10">
+<link rel="stylesheet" href="../assets/css/animations.css?v=10">
+<link rel="stylesheet" href="../assets/css/timer.css?v=10">
+<link rel="stylesheet" href="../assets/css/gate.css?v=10">
+<link rel="stylesheet" href="../assets/css/presenter.css?v=10">
+<link rel="stylesheet" href="../assets/css/explain.css?v=10">
+<link rel="stylesheet" href="../assets/css/loopviz.css?v=10">
+<!-- Password gate: must load before the deck so it covers the page immediately -->
+<script src="../assets/js/course-data.js?v=10"></script>
+<script>
+(function(){
+  try{
+    var C = window.COURSE || {}, a = C.access;
+    if(!(a && a.enabled!==false)) return;
+    var id = (location.pathname.match(/\/(lecture\d+)\/?/)||[])[1] || '';
+    if(sessionStorage.getItem('cpp_gate_ok_'+id)==='1') return;
+    var lec = (C.lectures||[]).filter(function(l){return l.id===id;})[0];
+    if(!(lec && lec.password)) return;
+    // Presenter link already carries the correct password → don't hide the deck.
+    var pm = /[?&]present=([^&]*)/.exec(location.search);
+    if(pm && decodeURIComponent(pm[1]).trim().toLowerCase() === String(lec.password).trim().toLowerCase()) return;
+    document.documentElement.classList.add('gate-pending');
+  }catch(e){}
+})();
+</script>
+<style>.gate-pending .reveal{ visibility:hidden; }</style>
+<script src="../assets/js/gate.js?v=10"></script>
+</head>
+<body data-lecture="lecture9">
+<div class="lang-tag">C++</div>
+<a class="pdf-btn" href="lecture9-slides.pdf" download title="Download these slides as PDF">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+  <span>Download PDF</span>
+</a>
+<div class="deck-footer">Programming with C++ · Lecture 9</div>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ OPENER ============ -->
+
+<!-- 0 QR / SCAN-IN -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content">
+    <div class="row top" style="align-items:center">
+      <div class="col" style="flex:1.3">
+        <span class="kicker">Software Engineering · Lecture 9</span>
+        <h1 style="font-size:2.1em;line-height:1.05;margin-bottom:.1em">Scan to<br><span class="shimmer">follow along</span></h1>
+        <p style="color:#CADCEC;font-size:.82em;margin-top:14px">Open today's slides on your own phone or laptop —<br>then you can run real code yourself.</p>
+        <div class="urlbox">hassanmiir.github.io/cpp-course/lecture9/</div>
+        <div class="presenter">
+          <div class="presenter-name">Dr. Mir Hassan</div>
+          <div class="presenter-title">Associate Professor in Artificial Intelligence<br>and Trustworthy Digital Systems</div>
+        </div>
+      </div>
+      <div class="col center" style="flex:1">
+        <div class="qr-wrap"><img src="lecture9-qr.png" alt="Scan to open this lecture" style="width:224px;height:224px"></div>
+        <p class="muted" style="color:#8aa7c2;margin:20px 0 14px;font-size:.6em">📱 Point your camera here</p>
+        <span class="open-counter" data-lecture="lecture9"></span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Leave this up as students scan in. Password for this lecture is cpp-L9. One-hour session: concept + a hands-on roster you build together.</aside>
+</section>
+
+<!-- 1 HOOK -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="kicker" style="display:block">Lecture 9 · Structs &amp; Simple Objects</span>
+    <h1 class="fragment fade-up" style="font-size:2.3em;line-height:1.04;margin:6px 0 2px">Bundle it into<br><span class="shimmer">one thing</span></h1>
+    <p class="fragment fade-in" style="font-size:.95em;color:#CADCEC;margin-top:18px;max-width:760px">A student has a <strong>name</strong>, an <strong>age</strong>, and a <strong>grade</strong>. Three loose variables? And thirty students — ninety variables? Never. A <span class="kw" style="background:rgba(255,255,255,.14);color:#fff">struct</span> packs those fields into <strong>one</strong> value you can name, copy, and put in a list.</p>
+    <p class="muted fragment fade-in" style="color:#8aa7c2;margin-top:24px">One hour · you'll build a working class roster tool</p>
+  </div>
+  <aside class="notes">Hook: we can hold a list (vector) and text (string) — but a real thing has several fields at once. A struct groups them so a "student" is ONE value. Today ends with a roster tool that combines structs + vectors + functions.</aside>
+</section>
+
+<!-- 2 the problem -->
+<section>
+  <span class="kicker">The Problem</span>
+  <h2>Loose variables fall apart fast</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>string name1 = "Aisha"; int age1 = 20; double g1 = 8.5;
+string name2 = "Jonas"; int age2 = 22; double g2 = 7.0;
+string name3 = "Mei";   int age3 = 19; double g3 = 9.2;
+// ...and 27 more students? 90 variables?!</code></pre>
+      <p class="fragment fade-in" style="font-size:.66em;color:var(--grey);margin-top:8px">Which age goes with which name? Nothing <em>ties them together</em>. One typo and Aisha has Jonas's grade.</p>
+    </div>
+    <div class="col center"><span class="chip lg bob fragment zoom-in"><img src="../assets/icons/warning_FFFFFF.png"></span>
+      <p class="muted fragment fade-in" style="color:var(--grey);margin-top:14px;font-size:.66em">three facts, one person —<br>but the code doesn't know that</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 1 — THE STRUCT ============ -->
+
+<!-- 3 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big">PART 1</span>
+      <h2>Your own <span class="shimmer">type</span></h2>
+      <p class="ph-sub">Define a struct once, then make as many as you like.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/cube_FFFFFF.png"></span> Define the fields</div>
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/tag_FFFFFF.png"></span> Reach a field with a dot</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/flask_FFFFFF.png"></span> Build one — live</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob"><img src="../assets/icons/cube_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 4 struct syntax -->
+<section>
+  <span class="kicker">The Shape</span>
+  <h2>Define the blueprint, then stamp out copies</h2>
+  <div class="row top">
+    <div class="col">
+      <div class="code-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <pre style="font-size:.5em"><code class="language-cpp" data-trim>struct Student {        // the blueprint (a new TYPE)
+    string name;
+    int    age;
+    double grade;
+};                      // &lt;-- don't forget this semicolon!
+
+Student s;              // make one
+s.name  = "Aisha";      // reach a field with a dot
+s.age   = 20;
+s.grade = 8.5;
+cout &lt;&lt; s.name &lt;&lt; ": " &lt;&lt; s.grade;   // Aisha: 8.5</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/cube_FFFFFF.png"></span><div class="txt"><h3>A new type</h3><p><span class="kw">struct Student</span> defines a type, like <span class="kw">int</span> — but one you designed.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/tag_FFFFFF.png"></span><div class="txt"><h3>The dot</h3><p><span class="kw">s.grade</span> means "the grade field of <span class="kw">s</span>". Read it or set it like any variable.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3>The semicolon</h3><p>A struct ends with <span class="kw">};</span> — forgetting it is the #1 beginner error.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 quick init + LIVE CODE -->
+<section>
+  <span class="kicker green">Your Turn · Live Code <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Make a student, print a card</h2>
+  <p style="font-size:.6em" class="muted">Structs need the full library — click <strong>Open in OnlineGDB ▸</strong>. Change the fields, add a second student, run again. (Input: none)</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+struct Student {
+    string name;
+    int    age;
+    double grade;
+};
+
+int main() {
+    Student s = {"Aisha", 20, 8.5};   // fill all fields at once, in order
+    cout << "Name:  " << s.name  << endl;
+    cout << "Age:   " << s.age   << endl;
+    cout << "Grade: " << s.grade << endl;
+    return 0;
+}
+  </div>
+  <aside class="notes">Show the two ways to fill a struct: field-by-field (previous slide) and all-at-once with {..} in declared order. Ask them to add a second student and print both. This is the building block for the roster.</aside>
+</section>
+
+<!-- 6 *** YOU BE THE COMPUTER — trace (paper) *** -->
+<section>
+  <span class="kicker orange">You Be the Computer <span class="badge">On paper · 3 min</span></span>
+  <h2>What does it print?</h2>
+  <p style="font-size:.72em;color:var(--grey)">Two students are copied and changed. Track each field <strong>by hand</strong>.</p>
+  <div class="row top">
+    <div class="col" style="flex:1">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>struct P { string name; int score; };
+
+P a = {"Sara", 10};
+P b = a;              // COPY of a
+b.name = "Omar";
+b.score = b.score + 5;
+
+cout &lt;&lt; a.name &lt;&lt; " " &lt;&lt; a.score &lt;&lt; endl;
+cout &lt;&lt; b.name &lt;&lt; " " &lt;&lt; b.score &lt;&lt; endl;</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="worksheet">
+        <div class="ws-rows">
+          <div class="ws-row fragment fade-up"><span>after b = a, b is</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>line 1 prints</span> <span class="blank" style="min-width:110px">? ?</span></div>
+          <div class="ws-row fragment fade-up"><span>line 2 prints</span> <span class="blank" style="min-width:110px">? ?</span></div>
+        </div>
+      </div>
+      <div style="margin-top:14px"><span class="penpill fragment fade-in"><span class="kw">b = a</span> makes a <strong>copy</strong>. Changing <span class="kw">b</span> never touches <span class="kw">a</span> — same rule as a parameter copy.</span></div>
+    </div>
+  </div>
+  <aside class="notes">b=a copies all fields. Editing b leaves a untouched. a prints "Sara 10"; b prints "Omar 15". The trap: students expect a to change too. Structs copy by value — connect back to pass-by-value in L6. Reveal next.</aside>
+</section>
+
+<!-- 6b ANSWER -->
+<section>
+  <span class="kicker green">The Answer</span>
+  <h2><span class="kw">Sara 10</span>, then <span class="kw">Omar 15</span></h2>
+  <div class="worksheet" style="border-left-color:var(--green)">
+    <div class="ticker">
+      <span class="tk">b = a copies both fields</span>
+      <span class="tk">b.name → "Omar"</span>
+      <span class="tk">b.score → 10 + 5 = 15</span>
+      <span class="tk last">a is untouched: Sara 10</span>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.64em;margin-top:14px"><span class="lead">Structs copy by value</span>Assigning or passing a struct copies <strong>all its fields</strong>. The original stays put — exactly like copying a single number.</div>
+</section>
+
+<!-- ============ PART 2 — A LIST OF STRUCTS ============ -->
+
+<!-- 7 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#66D1A6">PART 2</span>
+      <h2>A whole <span class="shimmer">roster</span></h2>
+      <p class="ph-sub">A vector of structs — everything from Lecture 7, now holding real records.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/table_FFFFFF.png"></span> vector&lt;Student&gt;</div>
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/sync_FFFFFF.png"></span> loop over records</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/function_FFFFFF.png"></span> functions + structs</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg teal bob"><img src="../assets/icons/table_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 8 vector of structs -->
+<section>
+  <span class="kicker">The Big Idea</span>
+  <h2>A list where each box is a whole student</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.44em"><code class="language-cpp" data-trim>vector&lt;Student&gt; roster = {
+    {"Aisha", 20, 8.5},
+    {"Jonas", 22, 7.0},
+    {"Mei",   19, 9.2}
+};
+
+for (int i = 0; i &lt; roster.size(); i++)
+    cout &lt;&lt; roster[i].name &lt;&lt; ": "
+         &lt;&lt; roster[i].grade &lt;&lt; endl;</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/table_FFFFFF.png"></span><div class="txt"><h3>One name, many records</h3><p><span class="kw">roster[0]</span> is a whole student; <span class="kw">roster[0].name</span> is that student's name.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/sync_FFFFFF.png"></span><div class="txt"><h3>Same loop as always</h3><p>Walk it with <span class="kw">i &lt; roster.size()</span> — the index rule from Lecture 7, unchanged.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>Index then dot</h3><p><span class="kw">roster[i].grade</span> — pick the record, then pick its field.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 functions + structs -->
+<section>
+  <span class="kicker">Functions Meet Structs</span>
+  <h2>Pass a student in, hand a student back</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.44em"><code class="language-cpp" data-trim>// take a struct, return an answer about it
+string status(Student s) {
+    return s.grade &gt;= 5.0 ? "PASS" : "FAIL";
+}
+
+// return a brand-new struct
+Student makeStudent(string n, double g) {
+    Student s;
+    s.name = n;  s.grade = g;
+    return s;
+}</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/function_FFFFFF.png"></span><div class="txt"><h3>Struct as input</h3><p>A function can take a whole <span class="kw">Student</span> — all fields arrive together (as a copy).</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/cube_FFFFFF.png"></span><div class="txt"><h3>Struct as output</h3><p>A function can build and <span class="kw">return</span> a struct — a clean way to make records.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/check_FFFFFF.png"></span><div class="txt"><h3>Code reads like English</h3><p><span class="kw">status(roster[i])</span> — your program now talks in <em>students</em>, not loose numbers.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 member functions (bonus concept) -->
+<section>
+  <span class="kicker">One Step Toward Objects</span>
+  <h2>A struct can carry <span class="kw">behaviour</span> too</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>struct Rectangle {
+    double w, h;
+    double area() {        // a MEMBER function
+        return w * h;      // uses its own fields directly
+    }
+};
+
+Rectangle r = {3, 4};
+cout &lt;&lt; r.area();          // 12  — call it with a dot</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/cube_FFFFFF.png"></span><div class="txt"><h3>Data + behaviour</h3><p>A member function lives <em>inside</em> the struct and uses its fields by name.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/tag_FFFFFF.png"></span><div class="txt"><h3>Call it with a dot</h3><p><span class="kw">r.area()</span> — just like reaching a field, but it <em>computes</em>.</p></div></div>
+      <div class="iconrow fragment fade-in"><span class="chip sm green"><img src="../assets/icons/star_FFFFFF.png"></span><div class="txt"><h3>This is an "object"</h3><p>Data bundled with the actions on it — the seed of object-oriented programming.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">Member functions bridge "struct" to "object". A member function reads the struct's own fields with no dot (they're in scope). This is the gentle on-ramp to OOP without the jargon. Keep it light — the hands-on uses free functions, member functions are the stretch idea.</aside>
+</section>
+
+<!-- 11 *** QUIZ *** -->
+<section>
+  <span class="kicker orange">Quick Check <span class="badge">Think!</span></span>
+  <h2>How do you read Mei's grade?</h2>
+  <div class="row top">
+    <div class="col" style="flex:1">
+      <pre style="font-size:.48em"><code class="language-cpp" data-trim>vector&lt;Student&gt; roster = {
+  {"Aisha",20,8.5},
+  {"Jonas",22,7.0},
+  {"Mei",  19,9.2}
+};
+// Mei is the third student</code></pre>
+    </div>
+    <div class="col" style="flex:1.1">
+      <div class="quiz">
+        <div class="opts">
+          <div class="opt fragment fade-up" data-correct="0" data-msg="Right! Index 2 is the third record (zero-based), then .grade picks its field → 9.2."><span class="key">A</span> <span class="kw">roster[2].grade</span></div>
+          <div class="opt fragment fade-up" data-correct="0" data-msg="Close, but index 3 is out of bounds — there is no roster[3]. Count from 0."><span class="key">B</span> <span class="kw">roster[3].grade</span></div>
+          <div class="opt fragment fade-up" data-correct="0" data-msg="Wrong order — you must index the vector first, then reach the field: roster[2].grade."><span class="key">C</span> <span class="kw">roster.grade[2]</span></div>
+        </div>
+        <div class="verdict"></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Answer A. Mei is the third student → index 2 (zero-based, from L7) → .grade. B is the off-by-one (out of bounds). C swaps the order. Reinforces "index then dot".</aside>
+</section>
+
+<!-- ============ PART 3 — HANDS-ON ============ -->
+
+<!-- 12 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#E8776B">HANDS-ON</span>
+      <h2>Build the roster tool</h2>
+      <p class="ph-sub">Structs + vectors + functions — everything so far, in one program.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/clipboard_FFFFFF.png"></span> Print each student + PASS/FAIL</div>
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/percent_FFFFFF.png"></span> Class average</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/trophy_FFFFFF.png"></span> Top student</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg orange bob"><img src="../assets/icons/hammer_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 13 brief + TIMER -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">Pair Challenge · Use Your Brain <span class="badge">30 min</span></span>
+  <h2>A class roster</h2>
+  <div class="row top" style="margin-top:6px">
+    <div class="col" style="flex:1.6">
+      <div class="handson-box">
+        <p style="margin-bottom:8px">Starting from a <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">vector&lt;Student&gt;</span>, make the tool:</p>
+        <ol style="font-size:.88em">
+          <li><span style="color:#E8B98A">Print</span> every student as <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">name: grade [PASS/FAIL]</span> — a grade of 5.0 or more is a PASS.</li>
+          <li><span style="color:#E8B98A">Average:</span> print the class average grade (recall Lecture 7).</li>
+          <li><span style="color:#E8B98A">Top:</span> print the name of the student with the highest grade.</li>
+          <li><span style="color:#E8B98A">Stretch:</span> add an <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">int age</span> field and print "under 21" next to anyone younger.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="30"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:12px;font-size:.58em"><span class="lead">Design tip</span>Write a small helper <span class="kw">string status(Student s)</span> for PASS/FAIL, and call it in your print loop. One rule, one place — change the pass mark later by editing a single line.</div>
+  <aside class="notes">30-minute hands-on, the heart of the hour. It combines structs (today), vectors + average + max (L7), and functions (L6). Tiers let every pair reach something. Starter is next; solution after. Expected with the given data: Aisha PASS, Jonas PASS(7.0), Mei PASS; average 8.23; top Mei.</aside>
+</section>
+
+<!-- 14 build canvas -->
+<section>
+  <span class="kicker green">Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Starter — fill the TODOs</h2>
+  <p style="font-size:.56em" class="muted">The struct, the data, and the print loop are set up. <strong>You</strong> add PASS/FAIL, the average, and the top student. (Input: none)</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+struct Student {
+    string name;
+    double grade;
+};
+
+string status(Student s) {
+    // TODO: return "PASS" if grade >= 5.0, else "FAIL"
+    return "?";
+}
+
+int main() {
+    vector<Student> roster = {
+        {"Aisha", 8.5}, {"Jonas", 7.0}, {"Mei", 9.2}, {"Tomas", 4.5}
+    };
+
+    double total = 0;
+    for (int i = 0; i < roster.size(); i++) {
+        cout << roster[i].name << ": " << roster[i].grade
+             << " [" << status(roster[i]) << "]" << endl;
+        total += roster[i].grade;
+        // TODO: track the student with the highest grade
+    }
+
+    cout << "Average: " << total / roster.size() << endl;
+    // TODO: print the top student's name
+    return 0;
+}
+  </div>
+  <aside class="notes">Print loop + average are wired. They implement status() (one line), and track best name/grade in the loop. Expected: Tomas FAIL (4.5), others PASS; average 7.3; top Mei. Solution next.</aside>
+</section>
+
+<!-- 15 solution -->
+<section>
+  <span class="kicker green">One Solution <span class="badge green">Compare yours</span></span>
+  <h2>How it fits together</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.3">
+      <pre style="font-size:.4em"><code class="language-cpp" data-trim>string status(Student s) {
+    return s.grade &gt;= 5.0 ? "PASS" : "FAIL";
+}
+
+double total = 0;
+string topName = roster[0].name;
+double topGrade = roster[0].grade;
+for (int i = 0; i &lt; roster.size(); i++) {
+    cout &lt;&lt; roster[i].name &lt;&lt; ": " &lt;&lt; roster[i].grade
+         &lt;&lt; " [" &lt;&lt; status(roster[i]) &lt;&lt; "]" &lt;&lt; endl;
+    total += roster[i].grade;
+    if (roster[i].grade &gt; topGrade) {
+        topGrade = roster[i].grade;
+        topName  = roster[i].name;     // remember the record's field
+    }
+}
+cout &lt;&lt; "Average: " &lt;&lt; total / roster.size() &lt;&lt; endl;
+cout &lt;&lt; "Top: " &lt;&lt; topName &lt;&lt; endl;</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/function_FFFFFF.png"></span><div class="txt"><h3>status() in one line</h3><p>The pass rule lives in one function — reused for every student.</p></div></div>
+      <div class="iconrow"><span class="chip sm"><img src="../assets/icons/trophy_FFFFFF.png"></span><div class="txt"><h3>Track top as you go</h3><p>Same max pattern as L7 — but now you also keep the <strong>name</strong> that goes with it.</p></div></div>
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/percent_FFFFFF.png"></span><div class="txt"><h3>Average</h3><p><span class="kw">total / roster.size()</span> → 7.3 for this data. Top: Mei.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRAP UP ============ -->
+
+<!-- 16 recap -->
+<section>
+  <span class="kicker">Recap</span>
+  <h2>What you can do now</h2>
+  <div class="cards two">
+    <div class="card fragment fade-up"><span class="chip sm"><img src="../assets/icons/cube_FFFFFF.png"></span><h3>Model a real thing</h3><p>A struct bundles related fields into one named type. Reach a field with a dot; copy and pass it like any value.</p></div>
+    <div class="card fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/table_FFFFFF.png"></span><h3>Manage many of them</h3><p>A <span class="kw">vector&lt;Student&gt;</span> plus a loop plus small functions = a real records tool.</p></div>
+  </div>
+  <div class="note ok fragment fade-in"><span class="lead">Milestone</span>You can now represent the <em>things</em> a program is about — not just numbers and text, but students, products, points. That's how real software models the world.</div>
+</section>
+
+<!-- 17 vocabulary -->
+<section>
+  <span class="kicker">Keep These Words</span>
+  <h2>Today's keywords <span style="font-size:.4em;font-weight:400;color:var(--grey)">— click any one for a reminder</span></h2>
+  <div class="cards four">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A struct is a type you define that bundles several related fields (of any types) into one value.">struct</span></h3><p>Your own type</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A field (or member) is one named variable inside a struct, e.g. name, age, grade.">field</span></h3><p>One value inside</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="The dot operator reaches a field or member function of a struct: s.grade reads a field, r.area() calls a member function.">dot (.)</span></h3><p>Reach a field</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="vector<Student> is a resizable list where every element is a whole Student struct. Index then dot: v[i].name.">vector&lt;Student&gt;</span></h3><p>A list of records</p></div>
+  </div>
+  <div class="cards four" style="margin-top:14px">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A member function is a function defined inside a struct that can use the struct's own fields directly. Call it with a dot: r.area().">member function</span></h3><p>Behaviour inside</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="Copy by value: assigning or passing a struct copies ALL its fields. Changing the copy never changes the original.">copy by value</span></h3><p>Copies all fields</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="An object is data bundled together with the actions (member functions) that work on it — the core idea of object-oriented programming.">object</span></h3><p>Data + behaviour</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="Aggregate initialisation fills a struct's fields in declared order with braces: Student s = {\"Aisha\", 20, 8.5};">{...} init</span></h3><p>Fill fields in order</p></div>
+  </div>
+</section>
+
+<!-- 18 homework -->
+<section>
+  <span class="kicker orange">Before Next Time</span>
+  <h2>Practice (20 min)</h2>
+  <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/cube_FFFFFF.png"></span><div class="txt"><h3>A Book struct</h3><p>Make <span class="kw">struct Book { string title; string author; int year; };</span> and a vector of 3. Print them all.</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/search_FFFFFF.png"></span><div class="txt"><h3>Find by field</h3><p>Loop the books and print only those published after 2000 — reuse your <span class="kw">if</span> inside the loop.</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/function_FFFFFF.png"></span><div class="txt"><h3>A member function</h3><p>Add <span class="kw">bool isClassic()</span> to <span class="kw">Book</span> that returns <span class="kw">true</span> when <span class="kw">year &lt; 1970</span>. Call it in your loop.</p></div></div>
+</section>
+
+<!-- 19 next lecture -->
+<section>
+  <span class="kicker">Next Lecture</span>
+  <h2>Lecture 10 — Files &amp; Putting It Together</h2>
+  <div class="row top">
+    <div class="col">
+      <p class="fragment fade-up" style="font-size:.82em">Your roster lives only while the program runs. Next: <strong>save it to a file</strong> and <strong>load it back</strong> — then assemble everything into the finished capstone.</p>
+      <ul style="font-size:.76em">
+        <li class="fragment fade-up">Write records to a file and read them in</li>
+        <li class="fragment fade-up">Keep your data between runs</li>
+        <li class="fragment fade-up">Combine structs, vectors, functions &amp; files into one tool</li>
+      </ul>
+    </div>
+    <div class="col center"><span class="chip lg teal fragment zoom-in"><img src="../assets/icons/folder_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 20 closing -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="chip lg green fragment zoom-in" style="margin-bottom:18px"><img src="../assets/icons/cube_FFFFFF.png"></span>
+    <h1 class="fragment fade-up" style="font-size:1.7em">One struct. A world of things.</h1>
+    <p class="fragment fade-in" style="max-width:680px;margin:10px auto 0">Numbers and text were the words; structs are the sentences. You can now describe the real things your programs are about — and that's the leap into building real software.</p>
+    <p class="muted fragment fade-in" style="color:#9FB4C7;margin-top:26px">Dr. Mir Hassan · Associate Professor in AI &amp; Trustworthy Digital Systems</p>
+  </div>
+</section>
+
+</div></div>
+
+<script src="../assets/vendor/jscpp/jscpp.browser.js"></script>
+<script src="../assets/vendor/reveal/reveal.js"></script>
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="../assets/js/deck.js?v=10"></script>
+<script src="../assets/js/live-code.js?v=10"></script>
+<script src="../assets/js/activities.js?v=10"></script>
+<script src="../assets/js/counter.js?v=10"></script>
+<script src="../assets/js/timer.js?v=10"></script>
+<script src="../assets/js/presenter.js?v=10"></script>
+<script src="../assets/js/explain.js?v=10"></script>
+<script src="../assets/js/loopviz.js?v=10"></script>
+</body>
+</html>

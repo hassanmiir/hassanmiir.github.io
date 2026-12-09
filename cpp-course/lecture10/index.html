@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Don't cache this page, so updates always show on the next visit -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Lecture 10 — Files &amp; the Capstone</title>
+<link rel="stylesheet" href="../assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="../assets/vendor/reveal/theme/white.css" id="theme">
+<link rel="stylesheet" href="../assets/vendor/reveal/plugin/highlight/monokai.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=10">
+<link rel="stylesheet" href="../assets/css/live-code.css?v=10">
+<link rel="stylesheet" href="../assets/css/animations.css?v=10">
+<link rel="stylesheet" href="../assets/css/timer.css?v=10">
+<link rel="stylesheet" href="../assets/css/gate.css?v=10">
+<link rel="stylesheet" href="../assets/css/presenter.css?v=10">
+<link rel="stylesheet" href="../assets/css/explain.css?v=10">
+<link rel="stylesheet" href="../assets/css/loopviz.css?v=10">
+<!-- Password gate: must load before the deck so it covers the page immediately -->
+<script src="../assets/js/course-data.js?v=10"></script>
+<script>
+(function(){
+  try{
+    var C = window.COURSE || {}, a = C.access;
+    if(!(a && a.enabled!==false)) return;
+    var id = (location.pathname.match(/\/(lecture\d+)\/?/)||[])[1] || '';
+    if(sessionStorage.getItem('cpp_gate_ok_'+id)==='1') return;
+    var lec = (C.lectures||[]).filter(function(l){return l.id===id;})[0];
+    if(!(lec && lec.password)) return;
+    // Presenter link already carries the correct password → don't hide the deck.
+    var pm = /[?&]present=([^&]*)/.exec(location.search);
+    if(pm && decodeURIComponent(pm[1]).trim().toLowerCase() === String(lec.password).trim().toLowerCase()) return;
+    document.documentElement.classList.add('gate-pending');
+  }catch(e){}
+})();
+</script>
+<style>.gate-pending .reveal{ visibility:hidden; }</style>
+<script src="../assets/js/gate.js?v=10"></script>
+</head>
+<body data-lecture="lecture10">
+<div class="lang-tag">C++</div>
+<a class="pdf-btn" href="lecture10-slides.pdf" download title="Download these slides as PDF">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+  <span>Download PDF</span>
+</a>
+<div class="deck-footer">Programming with C++ · Lecture 10</div>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ OPENER ============ -->
+
+<!-- 0 QR / SCAN-IN -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content">
+    <div class="row top" style="align-items:center">
+      <div class="col" style="flex:1.3">
+        <span class="kicker">Software Engineering · Lecture 10 · Finale</span>
+        <h1 style="font-size:2.1em;line-height:1.05;margin-bottom:.1em">Scan to<br><span class="shimmer">follow along</span></h1>
+        <p style="color:#CADCEC;font-size:.82em;margin-top:14px">The last one. Open the slides and let's build the<br>whole thing together.</p>
+        <div class="urlbox">hassanmiir.github.io/cpp-course/lecture10/</div>
+        <div class="presenter">
+          <div class="presenter-name">Dr. Mir Hassan</div>
+          <div class="presenter-title">Associate Professor in Artificial Intelligence<br>and Trustworthy Digital Systems</div>
+        </div>
+      </div>
+      <div class="col center" style="flex:1">
+        <div class="qr-wrap"><img src="lecture10-qr.png" alt="Scan to open this lecture" style="width:224px;height:224px"></div>
+        <p class="muted" style="color:#8aa7c2;margin:20px 0 14px;font-size:.6em">📱 Point your camera here</p>
+        <span class="open-counter" data-lecture="lecture10"></span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Final lecture. Password cpp-L10. One hour: a short "files" lesson, then the capstone that ties every lecture together into one working program they save and load.</aside>
+</section>
+
+<!-- 1 HOOK -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="kicker" style="display:block">Lecture 10 · Files &amp; the Capstone</span>
+    <h1 class="fragment fade-up" style="font-size:2.2em;line-height:1.04;margin:6px 0 2px">Make it<br><span class="shimmer">remember</span></h1>
+    <p class="fragment fade-in" style="font-size:.95em;color:#CADCEC;margin-top:18px;max-width:760px">Close your program and everything vanishes. Today you give it a <strong>memory</strong> — save your data to a file, load it back next time — and then you combine <strong>every lecture</strong> into one finished tool.</p>
+    <p class="muted fragment fade-in" style="color:#8aa7c2;margin-top:24px">One hour · the capstone: structs · vectors · functions · strings · files</p>
+  </div>
+  <aside class="notes">Two beats: (1) files = persistence, the one new idea; (2) the capstone, which assembles L4-L9 into a roster manager that survives a restart. Keep the files lesson tight so most of the hour is building.</aside>
+</section>
+
+<!-- 2 the whole journey -->
+<section>
+  <span class="kicker">How Far You've Come</span>
+  <h2>Everything plugs together today</h2>
+  <div class="cards four" style="margin-top:6px">
+    <div class="card center fragment fade-up"><span class="chip sm"><img src="../assets/icons/bolt_FFFFFF.png"></span><h3>L4–5</h3><p>if / else &amp; loops</p></div>
+    <div class="card center fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/function_FFFFFF.png"></span><h3>L6</h3><p>functions</p></div>
+    <div class="card center fragment fade-up"><span class="chip sm green"><img src="../assets/icons/table_FFFFFF.png"></span><h3>L7</h3><p>vectors</p></div>
+    <div class="card center fragment fade-up"><span class="chip sm"><img src="../assets/icons/font_FFFFFF.png"></span><h3>L8</h3><p>strings</p></div>
+  </div>
+  <div class="cards two" style="margin-top:14px;max-width:560px;margin-left:auto;margin-right:auto">
+    <div class="card center fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/cube_FFFFFF.png"></span><h3>L9</h3><p>structs</p></div>
+    <div class="card center fragment fade-up"><span class="chip sm orange"><img src="../assets/icons/folder_FFFFFF.png"></span><h3>L10</h3><p>files — today</p></div>
+  </div>
+  <div class="note ok fragment fade-in" style="font-size:.6em"><span class="lead">The capstone</span>One program that uses <strong>all six</strong> — a roster you can edit, save, and reopen.</div>
+</section>
+
+<!-- ============ PART 1 — FILES ============ -->
+
+<!-- 3 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big">PART 1</span>
+      <h2>Reading &amp; writing <span class="shimmer">files</span></h2>
+      <p class="ph-sub">The one new idea: make your data outlive the program.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/folder_FFFFFF.png"></span> ofstream — write</div>
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/search_FFFFFF.png"></span> ifstream — read</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/sync_FFFFFF.png"></span> loop until the end</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob"><img src="../assets/icons/folder_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 4 write + read -->
+<section>
+  <span class="kicker">The Shape</span>
+  <h2>A file is just <span class="kw">cout</span> and <span class="kw">cin</span> — pointed at disk</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.44em"><code class="language-cpp" data-trim>#include &lt;fstream&gt;   // file streams
+
+// WRITE
+ofstream out("data.txt");   // o = output
+out &lt;&lt; "Aisha " &lt;&lt; 8.5 &lt;&lt; "\n";
+out &lt;&lt; "Jonas " &lt;&lt; 7.0 &lt;&lt; "\n";
+out.close();
+
+// READ
+ifstream in("data.txt");    // i = input
+string name; double grade;
+while (in &gt;&gt; name &gt;&gt; grade)   // true until the file ends
+    cout &lt;&lt; name &lt;&lt; " = " &lt;&lt; grade &lt;&lt; endl;
+in.close();</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/folder_FFFFFF.png"></span><div class="txt"><h3><span class="kw">ofstream</span> = write</h3><p>Use it exactly like <span class="kw">cout</span>, but the words land in a file instead of the screen.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/search_FFFFFF.png"></span><div class="txt"><h3><span class="kw">ifstream</span> = read</h3><p>Use it like <span class="kw">cin</span>. <span class="kw">while (in &gt;&gt; x)</span> keeps reading until there's nothing left.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3>Always <span class="kw">close()</span></h3><p>Close the file when done so your writes are actually saved.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 the gotcha -->
+<section data-background-color="#2a1416">
+  <span class="kicker" style="color:#FF9B8A">One Gotcha</span>
+  <h2 style="color:#fff"><span class="kw">&gt;&gt;</span> stops at a space</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>// file line:  Anna Smith 8.5
+string name; double grade;
+in &gt;&gt; name &gt;&gt; grade;
+// name = "Anna",  grade = ??? -&gt; reads "Smith" as a number: FAILS</code></pre>
+      <p style="color:#F0C9C2;font-size:.62em;margin-top:8px">Reading with <span class="kw">&gt;&gt;</span> grabs one word at a time. A two-word name breaks the pairing.</p>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/check_FFFFFF.png"></span><div class="txt"><h3 style="color:#fff">Simple fix today</h3><p style="color:#F0C9C2">Use <strong>single-word</strong> names (or a <span class="kw">_</span>): <span class="kw">Anna_Smith</span>. Keeps one record = one clean line.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/star_FFFFFF.png"></span><div class="txt"><h3 style="color:#fff">The real fix (later)</h3><p style="color:#F0C9C2">Use a separator like a comma and <span class="kw">getline</span> to split — the idea behind every CSV file.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">This is the honest limitation of the simple approach. For the capstone we use single-word names so >> pairs cleanly. Mention CSV + getline as the professional path so they know where it goes next. Don't over-engineer in the hour.</aside>
+</section>
+
+<!-- ============ PART 2 — THE CAPSTONE ============ -->
+
+<!-- 6 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#E8776B">THE CAPSTONE</span>
+      <h2>The <span class="shimmer">Roster Manager</span></h2>
+      <p class="ph-sub">Everything you've learned, in one program that remembers.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/cube_FFFFFF.png"></span> structs + vector</div>
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/function_FFFFFF.png"></span> functions + a menu</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/folder_FFFFFF.png"></span> save &amp; load</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg orange bob"><img src="../assets/icons/clipboard_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 7 the plan -->
+<section>
+  <span class="kicker">The Blueprint</span>
+  <h2>Four functions, one menu</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.44em"><code class="language-cpp" data-trim>struct Student { string name; double grade; };
+
+void   addStudent(vector&lt;Student&gt;&amp; r);   // &amp; = edit the real list
+void   printAll(vector&lt;Student&gt; r);       // list + PASS/FAIL + average
+void   save(vector&lt;Student&gt; r);           // write to roster.txt
+vector&lt;Student&gt; load();                    // read it back
+
+// main(): load, then loop a menu: 1 add  2 show  3 save  4 quit</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/function_FFFFFF.png"></span><div class="txt"><h3>Break it into pieces</h3><p>Each job is one small function. <span class="kw">main</span> just wires them to a menu.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>The <span class="kw">&amp;</span> matters</h3><p><span class="kw">vector&lt;Student&gt;&amp; r</span> edits the <em>real</em> list. Without <span class="kw">&amp;</span> you'd add to a throwaway copy!</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/sync_FFFFFF.png"></span><div class="txt"><h3>A menu loop</h3><p>A <span class="kw">while</span> loop + <span class="kw">if</span>/<span class="kw">switch</span> — the whole app runs until the user quits.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">Introduce pass-by-reference (&) as the one genuinely new wrinkle: to change the caller's vector, the parameter must be a reference. Everything else they've seen. The menu loop is just L5 + L4. Walk the blueprint before the code.</aside>
+</section>
+
+<!-- 8 reference vs copy callout -->
+<section>
+  <span class="kicker">The Key Detail</span>
+  <h2>Why <span class="kw">&amp;</span> changes everything</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.44em"><code class="language-cpp" data-trim>void addCopy(vector&lt;Student&gt; r) {   // NO &amp;
+    r.push_back({"New", 6});        // adds to a COPY
+}                                   // ...lost when the function ends
+
+void addReal(vector&lt;Student&gt;&amp; r) {  // WITH &amp;
+    r.push_back({"New", 6});        // adds to the REAL list
+}</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3>Remember L6?</h3><p>A parameter is normally a <strong>copy</strong> — changes don't escape the function.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/check_FFFFFF.png"></span><div class="txt"><h3><span class="kw">&amp;</span> = "the real one"</h3><p>Add <span class="kw">&amp;</span> and the function works on the caller's actual list. Changes stick.</p></div></div>
+      <div class="iconrow fragment fade-in"><span class="chip sm teal"><img src="../assets/icons/star_FFFFFF.png"></span><div class="txt"><h3>Rule of thumb</h3><p>Only reading it? Plain copy is fine. <em>Changing</em> it? Use <span class="kw">&amp;</span>.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">This callback to L6's copy trap is the "aha". addCopy silently does nothing useful; addReal works. This is the single most common bug in the capstone — front-load it so they don't lose 20 minutes to it.</aside>
+</section>
+
+<!-- 9 *** YOU BE THE COMPUTER — reference trace *** -->
+<section>
+  <span class="kicker orange">You Be the Computer <span class="badge">On paper · 2 min</span></span>
+  <h2>How big is the list at the end?</h2>
+  <div class="row top">
+    <div class="col" style="flex:1">
+      <pre style="font-size:.46em"><code class="language-cpp" data-trim>void a(vector&lt;int&gt;  v) { v.push_back(9); }
+void b(vector&lt;int&gt;&amp; v) { v.push_back(9); }
+
+vector&lt;int&gt; nums = {1, 2};
+a(nums);
+b(nums);
+cout &lt;&lt; nums.size();</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="worksheet">
+        <div class="ws-rows">
+          <div class="ws-row fragment fade-up"><span>after a(nums), size is</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>after b(nums), size is</span> <span class="blank">?</span></div>
+          <div class="ws-row fragment fade-up"><span>it prints</span> <span class="blank">?</span></div>
+        </div>
+      </div>
+      <div style="margin-top:14px"><span class="penpill fragment fade-in"><span class="kw">a</span> edits a copy (no effect). <span class="kw">b</span> edits the real list. Only one <span class="kw">push_back</span> sticks.</span></div>
+    </div>
+  </div>
+  <aside class="notes">a() takes a copy → no change. b() takes a reference → adds one. Start 2, a does nothing, b makes it 3. Prints 3. The trap: students count both push_backs (expect 4). Reveal next.</aside>
+</section>
+
+<!-- 9b ANSWER -->
+<section>
+  <span class="kicker green">The Answer</span>
+  <h2>It prints <span class="kw">3</span></h2>
+  <div class="worksheet" style="border-left-color:var(--green)">
+    <div class="ticker">
+      <span class="tk">start: {1, 2} → size 2</span>
+      <span class="tk">a(nums): edits a copy → still 2</span>
+      <span class="tk">b(nums): edits the real list → 3</span>
+      <span class="tk last">prints 3</span>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.64em;margin-top:14px"><span class="lead">The whole point of <span class="kw">&amp;</span></span>Without it, a function can look busy and change nothing. With it, the function reaches back and edits your real data. In the capstone, <span class="kw">addStudent</span> needs the <span class="kw">&amp;</span>.</div>
+</section>
+
+<!-- 10 see it whole -->
+<section>
+  <span class="kicker">The Core, Assembled</span>
+  <h2>Save and load, side by side</h2>
+  <div class="row top">
+    <div class="col" style="flex:1;min-width:0">
+      <pre style="font-size:.36em"><code class="language-cpp" data-trim>void save(vector&lt;Student&gt; r) {
+    ofstream out("roster.txt");
+    for (int i=0; i&lt;r.size(); i++)
+        out &lt;&lt; r[i].name &lt;&lt; " "
+            &lt;&lt; r[i].grade &lt;&lt; "\n";
+    out.close();
+}</code></pre>
+    </div>
+    <div class="col" style="flex:1;min-width:0">
+      <pre style="font-size:.36em"><code class="language-cpp" data-trim>vector&lt;Student&gt; load() {
+    vector&lt;Student&gt; r;
+    ifstream in("roster.txt");
+    Student s;
+    while (in &gt;&gt; s.name &gt;&gt; s.grade)
+        r.push_back(s);
+    return r;
+}</code></pre>
+    </div>
+  </div>
+  <div class="note tip fragment fade-in" style="font-size:.62em;margin-top:6px"><span class="lead">Mirror images</span><span class="kw">save</span> walks the list writing one line each; <span class="kw">load</span> reads lines back into the list until the file ends. Run the program, quit, run again — your data is still there.</div>
+</section>
+
+<!-- 11 brief + TIMER -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">The Capstone · Use Your Brain <span class="badge">30 min</span></span>
+  <h2>Finish the Roster Manager</h2>
+  <div class="row top" style="margin-top:4px">
+    <div class="col" style="flex:1.7">
+      <div class="handson-box">
+        <p style="margin-bottom:6px">The starter has the struct, <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">save</span>, <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">load</span> and the menu wired up. You finish the actions:</p>
+        <ol style="font-size:.82em">
+          <li><span style="color:#E8B98A">Add</span> a student (remember the <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">&amp;</span> so it sticks).</li>
+          <li><span style="color:#E8B98A">Show all</span> — each line <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">name: grade [PASS/FAIL]</span>, then the average.</li>
+          <li><span style="color:#E8B98A">Save</span>, quit, run again — confirm your students are still there.</li>
+          <li><span style="color:#E8B98A">Stretch:</span> add a menu option that prints the <strong>top</strong> student.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="30"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:10px;font-size:.56em"><span class="lead">Prove it remembers</span>The real test of today: add two students, choose Save, Quit. Run the program again and choose Show — if they're still there, you've built software that <strong>persists</strong>. Use single-word names.</div>
+  <aside class="notes">The capstone hands-on. save/load/menu are given so the hour focuses on wiring actions and the & detail. The "quit and re-run" step is the emotional payoff — their program remembers. Solution follows.</aside>
+</section>
+
+<!-- 12 build canvas -->
+<section>
+  <span class="kicker green">Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>The full starter</h2>
+  <p style="font-size:.52em" class="muted">Files need the full library — click <strong>Open in OnlineGDB ▸</strong>. Fill the three TODOs. Type menu choices in the input box. Use single-word names.</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;fstream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+struct Student { string name; double grade; };
+
+string status(Student s) { return s.grade >= 5.0 ? "PASS" : "FAIL"; }
+
+void save(vector<Student> r) {
+    ofstream out("roster.txt");
+    for (int i = 0; i < r.size(); i++) out << r[i].name << " " << r[i].grade << "\n";
+    out.close();
+}
+vector<Student> load() {
+    vector<Student> r; ifstream in("roster.txt"); Student s;
+    while (in >> s.name >> s.grade) r.push_back(s);
+    return r;
+}
+
+void addStudent(vector<Student>& r) {      // note the &
+    Student s;
+    cout << "Name (one word): "; cin >> s.name;
+    cout << "Grade: ";           cin >> s.grade;
+    // TODO: add s to the list r
+}
+
+void printAll(vector<Student> r) {
+    double total = 0;
+    for (int i = 0; i < r.size(); i++) {
+        // TODO: print  name: grade [PASS/FAIL]   using status()
+        total += r[i].grade;
+    }
+    if (r.size() > 0) cout << "Average: " << total / r.size() << endl;
+}
+
+int main() {
+    vector<Student> roster = load();     // start from whatever was saved
+    int choice = 0;
+    while (choice != 4) {
+        cout << "\n1=Add  2=Show  3=Save  4=Quit : ";
+        cin >> choice;
+        if (choice == 1) addStudent(roster);
+        else if (choice == 2) printAll(roster);
+        else if (choice == 3) { save(roster); cout << "Saved.\n"; }
+        // TODO (stretch): choice == 5 -> print the top student
+    }
+    return 0;
+}
+  </div>
+  <aside class="notes">Everything structural is given. Three TODOs: push_back in addStudent, the print line in printAll, and the stretch top-student option. Test the persistence loop. In OnlineGDB the file persists within a session; if they re-run fresh it may reset — mention they can test save→load in one run too.</aside>
+</section>
+
+<!-- 13 solution -->
+<section>
+  <span class="kicker green">One Solution <span class="badge green">Compare yours</span></span>
+  <h2>The three TODOs filled</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.3">
+      <pre style="font-size:.4em"><code class="language-cpp" data-trim>void addStudent(vector&lt;Student&gt;&amp; r) {
+    Student s;
+    cout &lt;&lt; "Name (one word): "; cin &gt;&gt; s.name;
+    cout &lt;&lt; "Grade: ";           cin &gt;&gt; s.grade;
+    r.push_back(s);                     // sticks because of &amp;
+}
+
+void printAll(vector&lt;Student&gt; r) {
+    double total = 0;
+    for (int i = 0; i &lt; r.size(); i++) {
+        cout &lt;&lt; r[i].name &lt;&lt; ": " &lt;&lt; r[i].grade
+             &lt;&lt; " [" &lt;&lt; status(r[i]) &lt;&lt; "]" &lt;&lt; endl;
+        total += r[i].grade;
+    }
+    if (r.size() &gt; 0) cout &lt;&lt; "Average: " &lt;&lt; total/r.size() &lt;&lt; endl;
+}
+
+// stretch: top student
+else if (choice == 5 &amp;&amp; roster.size() &gt; 0) {
+    string top = roster[0].name; double g = roster[0].grade;
+    for (int i=0;i&lt;roster.size();i++)
+        if (roster[i].grade &gt; g) { g = roster[i].grade; top = roster[i].name; }
+    cout &lt;&lt; "Top: " &lt;&lt; top &lt;&lt; endl;
+}</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/check_FFFFFF.png"></span><div class="txt"><h3>It all connects</h3><p>struct (L9), vector (L7), function (L6), <span class="kw">?:</span> &amp; loop (L4–5), files (today).</p></div></div>
+      <div class="iconrow"><span class="chip sm red"><img src="../assets/icons/exchange_FFFFFF.png"></span><div class="txt"><h3>The <span class="kw">&amp;</span> did the work</h3><p>Drop it from <span class="kw">addStudent</span> and nothing is ever added — the classic bug.</p></div></div>
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/folder_FFFFFF.png"></span><div class="txt"><h3>It remembers</h3><p>Save, quit, reopen → <span class="kw">load()</span> brings your roster back. Real software.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRAP UP ============ -->
+
+<!-- 14 recap / course complete -->
+<section>
+  <span class="kicker">Course Recap</span>
+  <h2>You built a programmer's toolkit</h2>
+  <div class="cards two">
+    <div class="card fragment fade-up"><span class="chip sm"><img src="../assets/icons/folder_FFFFFF.png"></span><h3>Persistence</h3><p>Files let a program remember. <span class="kw">ofstream</span> writes, <span class="kw">ifstream</span> reads, <span class="kw">while(in&gt;&gt;x)</span> loops to the end.</p></div>
+    <div class="card fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/star_FFFFFF.png"></span><h3>It all composes</h3><p>Ten lectures, one program: the pieces you learned separately now click together into real software.</p></div>
+  </div>
+  <div class="note ok fragment fade-in"><span class="lead">You did it</span>From <span class="kw">cout &lt;&lt; "Hello"</span> in Lecture 1 to a persistent, menu-driven records manager. That's genuine programming.</div>
+</section>
+
+<!-- 15 vocabulary -->
+<section>
+  <span class="kicker">Keep These Words</span>
+  <h2>Today's keywords <span style="font-size:.4em;font-weight:400;color:var(--grey)">— click any one for a reminder</span></h2>
+  <div class="cards four">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="ofstream (output file stream, from <fstream>) writes to a file just like cout writes to the screen.">ofstream</span></h3><p>Write to a file</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="ifstream (input file stream) reads from a file just like cin reads typed input. while(in >> x) loops until the file ends.">ifstream</span></h3><p>Read from a file</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="close() flushes and closes a file stream. Always close after writing so your data is actually saved to disk.">close()</span></h3><p>Finish the file</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A reference parameter (Type& name) lets a function edit the caller's actual variable instead of a copy. Needed to change a vector inside a function.">reference (&amp;)</span></h3><p>Edit the real one</p></div>
+  </div>
+  <div class="cards two" style="margin-top:14px;max-width:560px;margin-left:auto;margin-right:auto">
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="Persistence means data survives after the program ends — achieved by saving it to a file and loading it next time.">persistence</span></h3><p>Data that survives</p></div>
+    <div class="card center fragment fade-up"><h3><span class="kw xp" data-tip="A menu loop: a while loop that shows options, reads the user's choice, and runs the matching action until they pick Quit.">menu loop</span></h3><p>Run until quit</p></div>
+  </div>
+</section>
+
+<!-- 16 where next -->
+<section>
+  <span class="kicker orange">Where to Go Next</span>
+  <h2>Keep building</h2>
+  <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/star_FFFFFF.png"></span><div class="txt"><h3>Grow the capstone</h3><p>Add delete, search by name, sort by grade, or a second file. Every feature reuses what you know.</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/cube_FFFFFF.png"></span><div class="txt"><h3>Learn classes</h3><p>Structs with member functions are objects. The next step — <span class="kw">class</span>, private data, constructors — is a short one from here.</p></div></div>
+  <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/function_FFFFFF.png"></span><div class="txt"><h3>Build your own idea</h3><p>A to-do list, a contact book, a quiz scorer — all are "records + a menu + a file". You can build them now.</p></div></div>
+</section>
+
+<!-- 17 closing -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="chip lg green fragment zoom-in" style="margin-bottom:18px"><img src="../assets/icons/trophy_FFFFFF.png"></span>
+    <h1 class="fragment fade-up" style="font-size:1.8em">Ten lectures. One programmer.</h1>
+    <p class="fragment fade-in" style="max-width:700px;margin:10px auto 0">You started not knowing what <span class="kw" style="background:rgba(255,255,255,.12);color:#fff">cout</span> was. You're ending with a program that models real things and remembers them. Keep that momentum — the rest is just more of what you already do.</p>
+    <p class="muted fragment fade-in" style="color:#9FB4C7;margin-top:26px">Thank you. — Dr. Mir Hassan · Associate Professor in AI &amp; Trustworthy Digital Systems</p>
+  </div>
+  <aside class="notes">Close the course warmly. The message: they are now programmers who can model and persist data. Encourage them to extend the capstone and move to classes. Congratulate them.</aside>
+</section>
+
+</div></div>
+
+<script src="../assets/vendor/jscpp/jscpp.browser.js"></script>
+<script src="../assets/vendor/reveal/reveal.js"></script>
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="../assets/js/deck.js?v=10"></script>
+<script src="../assets/js/live-code.js?v=10"></script>
+<script src="../assets/js/activities.js?v=10"></script>
+<script src="../assets/js/counter.js?v=10"></script>
+<script src="../assets/js/timer.js?v=10"></script>
+<script src="../assets/js/presenter.js?v=10"></script>
+<script src="../assets/js/explain.js?v=10"></script>
+<script src="../assets/js/loopviz.js?v=10"></script>
+</body>
+</html>
