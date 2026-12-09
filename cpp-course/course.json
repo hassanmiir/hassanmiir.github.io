@@ -165,6 +165,21 @@
       "icon": "save",
       "password": "cpp-L10",
       "built": true
+    },
+    {
+      "id": "lecture11",
+      "number": 11,
+      "title": "Workshop — File Projects",
+      "tagline": "A hands-on hour: two different file projects",
+      "goals": [
+        "Append and read text files",
+        "Read and summarise number files",
+        "Choose getline vs >> correctly"
+      ],
+      "handsOn": "Build a Notes Keeper and a Number Log Analyzer",
+      "icon": "folder",
+      "password": "cpp-WS",
+      "built": true
     }
   ],
   "projects": [

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Don't cache this page, so updates always show on the next visit -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Workshop — File Projects</title>
+<link rel="stylesheet" href="../assets/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="../assets/vendor/reveal/theme/white.css" id="theme">
+<link rel="stylesheet" href="../assets/vendor/reveal/plugin/highlight/monokai.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=10">
+<link rel="stylesheet" href="../assets/css/live-code.css?v=10">
+<link rel="stylesheet" href="../assets/css/animations.css?v=10">
+<link rel="stylesheet" href="../assets/css/timer.css?v=10">
+<link rel="stylesheet" href="../assets/css/gate.css?v=10">
+<link rel="stylesheet" href="../assets/css/presenter.css?v=10">
+<link rel="stylesheet" href="../assets/css/explain.css?v=10">
+<link rel="stylesheet" href="../assets/css/loopviz.css?v=10">
+<!-- Password gate: must load before the deck so it covers the page immediately -->
+<script src="../assets/js/course-data.js?v=10"></script>
+<script>
+(function(){
+  try{
+    var C = window.COURSE || {}, a = C.access;
+    if(!(a && a.enabled!==false)) return;
+    var id = (location.pathname.match(/\/(lecture\d+)\/?/)||[])[1] || '';
+    if(sessionStorage.getItem('cpp_gate_ok_'+id)==='1') return;
+    var lec = (C.lectures||[]).filter(function(l){return l.id===id;})[0];
+    if(!(lec && lec.password)) return;
+    // Presenter link already carries the correct password → don't hide the deck.
+    var pm = /[?&]present=([^&]*)/.exec(location.search);
+    if(pm && decodeURIComponent(pm[1]).trim().toLowerCase() === String(lec.password).trim().toLowerCase()) return;
+    document.documentElement.classList.add('gate-pending');
+  }catch(e){}
+})();
+</script>
+<style>.gate-pending .reveal{ visibility:hidden; }</style>
+<script src="../assets/js/gate.js?v=10"></script>
+</head>
+<body data-lecture="lecture11">
+<div class="lang-tag">C++</div>
+<a class="pdf-btn" href="lecture11-slides.pdf" download title="Download these slides as PDF">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+  <span>Download PDF</span>
+</a>
+<div class="deck-footer">Programming with C++ · File Projects Workshop</div>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ OPENER ============ -->
+
+<!-- 0 QR / SCAN-IN -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content">
+    <div class="row top" style="align-items:center">
+      <div class="col" style="flex:1.3">
+        <span class="kicker">Software Engineering · Workshop</span>
+        <h1 style="font-size:2.0em;line-height:1.05;margin-bottom:.1em">Scan to<br><span class="shimmer">start coding</span></h1>
+        <p style="color:#CADCEC;font-size:.82em;margin-top:14px">A hands-on hour. Open the slides, open OnlineGDB,<br>and build — we'll talk very little today.</p>
+        <div class="urlbox">hassanmiir.github.io/cpp-course/lecture11/</div>
+        <div class="presenter">
+          <div class="presenter-name">Dr. Mir Hassan</div>
+          <div class="presenter-title">Associate Professor in Artificial Intelligence<br>and Trustworthy Digital Systems</div>
+        </div>
+      </div>
+      <div class="col center" style="flex:1">
+        <div class="qr-wrap"><img src="lecture11-qr.png" alt="Scan to open this workshop" style="width:224px;height:224px"></div>
+        <p class="muted" style="color:#8aa7c2;margin:20px 0 14px;font-size:.6em">📱 Point your camera here</p>
+        <span class="open-counter" data-lecture="lecture11"></span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Pure hands-on session. Password cpp-WS. Two DIFFERENT file projects. Minimal lecturing — students code almost the whole hour. Use this to watch how they actually work and where they get stuck.</aside>
+</section>
+
+<!-- 1 HOOK / how it works -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="kicker" style="display:block">Workshop · File Projects</span>
+    <h1 class="fragment fade-up" style="font-size:2.1em;line-height:1.04;margin:6px 0 2px">Two projects.<br><span class="shimmer">Both touch disk</span></h1>
+    <p class="fragment fade-in" style="font-size:.92em;color:#CADCEC;margin-top:18px;max-width:760px">Today is almost all keyboard. You'll build <strong>two different</strong> little programs that read and write files — one works with <strong>text</strong>, one works with <strong>numbers</strong>. Each has a target you must hit.</p>
+    <p class="muted fragment fade-in" style="color:#8aa7c2;margin-top:22px">~25 min each · pairs · use OnlineGDB · I'll walk around</p>
+  </div>
+  <aside class="notes">Set the tone: build, don't watch. Two projects, deliberately different in shape. Tell them you'll be walking the room and may ask them to explain a line. Keep intro under 2 minutes.</aside>
+</section>
+
+<!-- 2 the one toolkit you need -->
+<section>
+  <span class="kicker">The Only Reference You Need Today</span>
+  <h2>Files in six lines</h2>
+  <div class="row top">
+    <div class="col">
+      <pre style="font-size:.42em"><code class="language-cpp" data-trim>#include &lt;fstream&gt;
+
+ofstream out("data.txt");            // overwrite &amp; write
+ofstream out("data.txt", ios::app);  // APPEND (keep old lines)
+out &lt;&lt; "hello" &lt;&lt; "\n";
+out.close();
+
+ifstream in("data.txt");
+string line;  while (getline(in, line)) { ... }  // read line by line
+double x;     while (in &gt;&gt; x)         { ... }     // read number by number
+in.close();</code></pre>
+    </div>
+    <div class="col">
+      <div class="iconrow fragment fade-up"><span class="chip sm"><img src="../assets/icons/folder_FFFFFF.png"></span><div class="txt"><h3>Write with <span class="kw">ofstream</span></h3><p>Plain opens overwrites. Add <span class="kw">ios::app</span> to keep what's already there.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm teal"><img src="../assets/icons/font_FFFFFF.png"></span><div class="txt"><h3><span class="kw">getline</span> for text</h3><p>Reads a whole line, spaces and all. Use for notes, sentences, names.</p></div></div>
+      <div class="iconrow fragment fade-up"><span class="chip sm green"><img src="../assets/icons/hashtag_FFFFFF.png"></span><div class="txt"><h3><span class="kw">&gt;&gt;</span> for numbers</h3><p><span class="kw">while (in &gt;&gt; x)</span> reads value after value until the file ends.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">This single slide is the whole "lecture". Everything both projects need is here. Point out the two read styles: getline (text, Project 1) vs >> (numbers, Project 2). Then move straight to building.</aside>
+</section>
+
+<!-- ============ PROJECT 1 — NOTES (TEXT) ============ -->
+
+<!-- 3 Project 1 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#F4C752">PROJECT 1 · TEXT</span>
+      <h2>The <span class="shimmer">Notes Keeper</span></h2>
+      <p class="ph-sub">Append notes to a file, then list them with numbers and a word count.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/folder_FFFFFF.png"></span> append with ios::app</div>
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/font_FFFFFF.png"></span> getline + numbering</div>
+        <div class="pp fragment fade-right"><span class="chip sm green"><img src="../assets/icons/hashtag_FFFFFF.png"></span> count the words</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg bob" style="background:#F4C752"><img src="../assets/icons/clipboard_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 4 Project 1 brief + timer -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">Project 1 · Build It <span class="badge">25 min</span></span>
+  <h2>A notes file that grows</h2>
+  <div class="row top" style="margin-top:4px">
+    <div class="col" style="flex:1.7">
+      <div class="handson-box">
+        <p style="margin-bottom:6px">Work with <strong>text</strong> and a file called <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">notes.txt</span>:</p>
+        <ol style="font-size:.82em">
+          <li><span style="color:#E8B98A">Append</span> three notes to the file — each on its own line. Use <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">ios::app</span> so earlier notes survive.</li>
+          <li><span style="color:#E8B98A">List</span> every note back with a number: <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">1. buy milk</span>, <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">2. ...</span></li>
+          <li><span style="color:#E8B98A">Report</span> how many notes and how many words in total.</li>
+          <li><span style="color:#E8B98A">Stretch:</span> run the program twice without clearing the file — the list should keep growing.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="25"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:8px;font-size:.56em"><span class="lead">The catch</span>Use <span class="kw">getline</span>, not <span class="kw">&gt;&gt;</span> — a note has spaces in it. And <span class="kw">ofstream out("notes.txt")</span> <em>without</em> <span class="kw">ios::app</span> erases the file every run. Pick the right one.</div>
+  <aside class="notes">Project 1 is text-shaped: append mode + getline + word counting (reuses L8). The two traps: forgetting ios::app (wipes the file) and using >> (splits notes at spaces). Watch for both as you walk around. Acceptance next.</aside>
+</section>
+
+<!-- 5 Project 1 acceptance -->
+<section data-background-color="#101c14">
+  <span class="kicker green">Project 1 · It Works When… <span class="badge green">check these</span></span>
+  <h2 style="color:#fff">Hit this exact output</h2>
+  <div class="row top">
+    <div class="col">
+      <p style="color:#B9D4C4;font-size:.62em;margin-bottom:6px">After appending <span class="mono">buy milk and bread</span>, <span class="mono">finish C++ project</span>, <span class="mono">call Jonas</span>:</p>
+      <pre style="font-size:.46em"><code class="language-text" data-trim>1. buy milk and bread
+2. finish C++ project
+3. call Jonas
+(3 notes, 9 words total)</code></pre>
+    </div>
+    <div class="col" style="flex:.9">
+      <div class="note tip fragment fade-up" style="font-size:.62em"><span class="lead">Count carefully</span>9 words: 4 + 3 + 2. If you get 3 (one per line) you counted lines; if you split on every space wrongly you'll be off. Reuse your word-counter idea from the strings lecture.</div>
+      <div class="note warn fragment fade-in" style="font-size:.62em;margin-top:10px"><span class="lead">Run twice</span>Second run should show 6 notes — proof your append works and the file persists.</div>
+    </div>
+  </div>
+  <aside class="notes">Exact target output. 9 words total is the discriminator — catches line-counting and space-splitting mistakes. The "run twice -> 6 notes" confirms ios::app. Solution next.</aside>
+</section>
+
+<!-- 6 Project 1 starter -->
+<section>
+  <span class="kicker green">Project 1 · Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Starter — fill the TODOs</h2>
+  <p style="font-size:.54em" class="muted">Click <strong>Open in OnlineGDB ▸</strong>. <span class="kw">addNote</span> is done; you finish <span class="kw">listNotes</span>. (Input: none)</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;fstream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+void addNote(string text) {
+    ofstream out("notes.txt", ios::app);   // append: keep old notes
+    out << text << "\n";
+    out.close();
+}
+
+void listNotes() {
+    ifstream in("notes.txt");
+    string line;
+    int n = 0, words = 0;
+    while (getline(in, line)) {
+        n++;
+        // TODO: print  n. line
+        // TODO: count the words on this line, add to 'words'
+    }
+    in.close();
+    cout << "(" << n << " notes, " << words << " words total)" << endl;
+}
+
+int main() {
+    addNote("buy milk and bread");
+    addNote("finish C++ project");
+    addNote("call Jonas");
+    listNotes();
+    return 0;
+}
+  </div>
+  <aside class="notes">addNote (append) is given. They write the print line and the per-line word counter (state machine from L8). Expected: the 4-line output with 9 words. Solution next.</aside>
+</section>
+
+<!-- 7 Project 1 solution -->
+<section>
+  <span class="kicker green">Project 1 · One Solution <span class="badge green">Compare yours</span></span>
+  <h2>listNotes, filled in</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.3">
+      <pre style="font-size:.42em"><code class="language-cpp" data-trim>while (getline(in, line)) {
+    n++;
+    cout &lt;&lt; n &lt;&lt; ". " &lt;&lt; line &lt;&lt; endl;
+
+    bool inWord = false;                 // word counter (from L8)
+    for (char c : line) {
+        if (c != ' ' &amp;&amp; c != '\t') {
+            if (!inWord) { words++; inWord = true; }
+        } else inWord = false;
+    }
+}</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm"><img src="../assets/icons/font_FFFFFF.png"></span><div class="txt"><h3>getline keeps spaces</h3><p>Each note stays whole — "buy milk and bread" is one note, not four.</p></div></div>
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/hashtag_FFFFFF.png"></span><div class="txt"><h3>Words per line</h3><p>The same enter/leave-a-word trick from Lecture 8, run on each line.</p></div></div>
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/folder_FFFFFF.png"></span><div class="txt"><h3>Append persists</h3><p><span class="kw">ios::app</span> means every run adds to the file instead of wiping it.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROJECT 2 — NUMBER LOG (NUMBERS) ============ -->
+
+<!-- 8 Project 2 divider -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content part-hero">
+    <div class="ph-left">
+      <span class="part-num-big" style="color:#66D1A6">PROJECT 2 · NUMBERS</span>
+      <h2>The <span class="shimmer">Log Analyzer</span></h2>
+      <p class="ph-sub">Read a file full of numbers and report the statistics.</p>
+      <div class="part-preview">
+        <div class="pp fragment fade-right"><span class="chip sm teal"><img src="../assets/icons/hashtag_FFFFFF.png"></span> while (in &gt;&gt; x)</div>
+        <div class="pp fragment fade-right"><span class="chip sm"><img src="../assets/icons/percent_FFFFFF.png"></span> count · sum · average</div>
+        <div class="pp fragment fade-right"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span> min/max the right way</div>
+      </div>
+    </div>
+    <div class="ph-icon"><span class="chip lg teal bob"><img src="../assets/icons/calculator_FFFFFF.png"></span></div>
+  </div>
+</section>
+
+<!-- 9 Project 2 brief + timer -->
+<section class="slide-handson" data-background-color="#0F2A43">
+  <span class="kicker">Project 2 · Build It <span class="badge">25 min</span></span>
+  <h2>Statistics from a file</h2>
+  <div class="row top" style="margin-top:4px">
+    <div class="col" style="flex:1.7">
+      <div class="handson-box">
+        <p style="margin-bottom:6px">A file <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">numbers.txt</span> holds one number per line. Report:</p>
+        <ol style="font-size:.82em">
+          <li><span style="color:#E8B98A">Count</span> and <span style="color:#E8B98A">sum</span> of all the numbers.</li>
+          <li><span style="color:#E8B98A">Average</span> — remember real division (divide by a <span class="kw" style="color:#fff;background:rgba(255,255,255,.12)">double</span>).</li>
+          <li><span style="color:#E8B98A">Minimum</span> and <span style="color:#E8B98A">maximum</span> value.</li>
+          <li><span style="color:#E8B98A">Stretch:</span> print how many numbers are <strong>above</strong> the average.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="col center" style="flex:1">
+      <div class="timer" data-minutes="25"></div>
+    </div>
+  </div>
+  <div class="note warn" style="margin-top:8px;font-size:.56em"><span class="lead">The trap</span>Don't start <span class="kw">min</span> at 0 or <span class="kw">max</span> at 0 — if every number is above 0, your min will wrongly stay 0. Seed both from the <strong>first</strong> value you read. And handle an <strong>empty file</strong> (count 0) without dividing by zero.</div>
+  <aside class="notes">Project 2 is numeric: >> reading + running aggregates. Two real traps: seeding min/max (start them at the first value, not 0) and divide-by-zero on an empty file. These are the discriminators. Deliberately different shape from Project 1. Acceptance next.</aside>
+</section>
+
+<!-- 10 Project 2 acceptance -->
+<section data-background-color="#101c14">
+  <span class="kicker green">Project 2 · It Works When… <span class="badge green">check these</span></span>
+  <h2 style="color:#fff">Hit these numbers</h2>
+  <div class="row top">
+    <div class="col">
+      <p style="color:#B9D4C4;font-size:.62em;margin-bottom:6px">For a file containing <span class="mono">12 7 25 3 18 9</span> (one per line):</p>
+      <table style="font-size:.62em;color:#DDEEE6;border-collapse:collapse;width:100%">
+        <tr style="border-bottom:1px solid #2c4a38"><th style="text-align:left;padding:4px 8px;color:#8FE6B0">Report</th><th style="text-align:left;padding:4px 8px;color:#8FE6B0">Value</th></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:4px 8px">Count</td><td style="padding:4px 8px">6</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:4px 8px">Sum</td><td style="padding:4px 8px">74</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:4px 8px">Average</td><td style="padding:4px 8px">12.33</td></tr>
+        <tr style="border-bottom:1px solid #223b2c"><td style="padding:4px 8px">Min</td><td style="padding:4px 8px">3</td></tr>
+        <tr><td style="padding:4px 8px">Max</td><td style="padding:4px 8px">25</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:.9">
+      <div class="note tip fragment fade-up" style="font-size:.62em"><span class="lead">Min = 3, not 0</span>If your Min prints 0, you seeded it wrong. Set <span class="kw">mn = mx = firstValue</span> on the first read.</div>
+      <div class="note warn fragment fade-in" style="font-size:.62em;margin-top:10px"><span class="lead">Stretch check</span>Above average (12.33): 25 and 18 → <strong>2</strong>.</div>
+    </div>
+  </div>
+  <aside class="notes">Target values. Min=3 is the discriminator for the seeding bug (a min seeded at 0 would print 0). Average 12.33 checks double division. Above-average = 2 (25, 18). Solution next.</aside>
+</section>
+
+<!-- 11 Project 2 starter -->
+<section>
+  <span class="kicker green">Project 2 · Build Here <span class="badge green">Open in OnlineGDB ▸</span></span>
+  <h2>Starter — fill the TODOs</h2>
+  <p style="font-size:.54em" class="muted">Click <strong>Open in OnlineGDB ▸</strong>. The file is created for you; you write the reading loop and the stats. (Input: none)</p>
+  <div class="live-code">
+#include &lt;iostream&gt;
+#include &lt;fstream&gt;
+using namespace std;
+
+int main() {
+    // create a sample file to analyze
+    ofstream out("numbers.txt");
+    out << "12\n7\n25\n3\n18\n9\n";
+    out.close();
+
+    ifstream in("numbers.txt");
+    double x, sum = 0, mn, mx;
+    int count = 0;
+    while (in >> x) {
+        if (count == 0) { mn = x; mx = x; }   // seed min/max on first read
+        sum += x;
+        // TODO: update mn if x is smaller
+        // TODO: update mx if x is larger
+        count++;
+    }
+    in.close();
+
+    if (count == 0) { cout << "No numbers.\n"; return 0; }  // empty-file guard
+    cout << "Count:   " << count << endl;
+    cout << "Sum:     " << sum << endl;
+    // TODO: print Average (use double division)
+    cout << "Min:     " << mn << endl;
+    cout << "Max:     " << mx << endl;
+    return 0;
+}
+  </div>
+  <aside class="notes">Seeding and the empty-file guard are given (so they SEE the right pattern); they fill the min/max updates and the average line. Expected: 6, 74, 12.33, 3, 25. Solution next.</aside>
+</section>
+
+<!-- 12 Project 2 solution -->
+<section>
+  <span class="kicker green">Project 2 · One Solution <span class="badge green">Compare yours</span></span>
+  <h2>The reading loop + stats</h2>
+  <div class="row top">
+    <div class="col" style="flex:1.3">
+      <pre style="font-size:.42em"><code class="language-cpp" data-trim>while (in &gt;&gt; x) {
+    if (count == 0) { mn = x; mx = x; }   // seed from first value
+    sum += x;
+    if (x &lt; mn) mn = x;
+    if (x &gt; mx) mx = x;
+    count++;
+}
+if (count == 0) { cout &lt;&lt; "No numbers.\n"; return 0; }
+
+cout &lt;&lt; "Average: " &lt;&lt; sum / count &lt;&lt; endl;   // count is int, sum is double -&gt; real</code></pre>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="iconrow"><span class="chip sm teal"><img src="../assets/icons/hashtag_FFFFFF.png"></span><div class="txt"><h3>Read till the end</h3><p><span class="kw">while (in &gt;&gt; x)</span> stops automatically when the file runs out.</p></div></div>
+      <div class="iconrow"><span class="chip sm red"><img src="../assets/icons/warning_FFFFFF.png"></span><div class="txt"><h3>Seed min/max</h3><p>Starting them at the first value is what makes Min = 3, not 0.</p></div></div>
+      <div class="iconrow"><span class="chip sm green"><img src="../assets/icons/percent_FFFFFF.png"></span><div class="txt"><h3>Real average</h3><p><span class="kw">sum</span> is a <span class="kw">double</span>, so <span class="kw">sum / count</span> gives 12.33, not 12.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WRAP ============ -->
+
+<!-- 13 compare the two -->
+<section>
+  <span class="kicker">Why Two Projects?</span>
+  <h2>Same tool, two different jobs</h2>
+  <div class="row top">
+    <div class="col">
+      <div class="card fragment fade-up" style="border-top:3px solid #F4C752"><h3>Project 1 — Text</h3><p><span class="kw">ios::app</span> to grow a file · <span class="kw">getline</span> for lines with spaces · counting words. Shape: <strong>accumulate &amp; list</strong>.</p></div>
+    </div>
+    <div class="col">
+      <div class="card fragment fade-up" style="border-top:3px solid #66D1A6"><h3>Project 2 — Numbers</h3><p><span class="kw">while(in&gt;&gt;x)</span> to read values · running sum/min/max · real division. Shape: <strong>read &amp; summarise</strong>.</p></div>
+    </div>
+  </div>
+  <div class="note ok fragment fade-in" style="font-size:.62em"><span class="lead">The lesson</span>Files are one small toolkit — but <em>what</em> you read (text vs numbers) and <em>how</em> you read it (<span class="kw">getline</span> vs <span class="kw">&gt;&gt;</span>) change everything. Choosing the right read is half the job.</div>
+</section>
+
+<!-- 14 closing -->
+<section class="slide-title hero-anim" data-background-color="#0F2A43">
+  <div class="floaty" data-floaty></div>
+  <div class="hero-content center">
+    <span class="chip lg green fragment zoom-in" style="margin-bottom:18px"><img src="../assets/icons/folder_FFFFFF.png"></span>
+    <h1 class="fragment fade-up" style="font-size:1.7em">You read and wrote real files.</h1>
+    <p class="fragment fade-in" style="max-width:680px;margin:10px auto 0">Text in, numbers out, data that survives the program closing. Everything bigger — databases, logs, save games — is just more of what you did today.</p>
+    <p class="muted fragment fade-in" style="color:#9FB4C7;margin-top:26px">Dr. Mir Hassan · Associate Professor in AI &amp; Trustworthy Digital Systems</p>
+  </div>
+</section>
+
+</div></div>
+
+<script src="../assets/vendor/jscpp/jscpp.browser.js"></script>
+<script src="../assets/vendor/reveal/reveal.js"></script>
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="../assets/js/deck.js?v=10"></script>
+<script src="../assets/js/live-code.js?v=10"></script>
+<script src="../assets/js/activities.js?v=10"></script>
+<script src="../assets/js/counter.js?v=10"></script>
+<script src="../assets/js/timer.js?v=10"></script>
+<script src="../assets/js/presenter.js?v=10"></script>
+<script src="../assets/js/explain.js?v=10"></script>
+<script src="../assets/js/loopviz.js?v=10"></script>
+</body>
+</html>
