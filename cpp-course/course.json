@@ -197,8 +197,8 @@
     }
   ],
   "access": {
-    "_help": "Each lecture has its own password (field 'password' on the lecture). Students need it to open that lecture. Tell them the password in class. Change any password here anytime. Set a lecture's 'built' to true when its folder exists.",
-    "enabled": true,
+    "_help": "Password gate DISABLED (enabled:false) — all lectures open to anyone with the link. Set enabled:true to re-lock; each lecture keeps its own password field for when you do.",
+    "enabled": false,
     "mode": "per-lecture"
   },
   "instructorTitle": "Associate Professor in Artificial Intelligence and Trustworthy Digital Systems"
